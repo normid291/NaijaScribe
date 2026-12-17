@@ -12,5 +12,8 @@ numpy>=1.26
 openai>=1.30.0            # OpenAI-compatible client (works with OpenAI, Gemini-compat, etc.)
 python-dotenv>=1.0.0
 
+# --- model download --------------------------------------------------------
+huggingface_hub>=0.23      # downloads Tok234 weights (scripts/fetch_models.sh)
+
 # --- media ----------------------------------------------------------------
 # ffmpeg must be installed on the system (apt: sudo apt install ffmpeg)

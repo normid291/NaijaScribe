@@ -1,54 +1,48 @@
 """
-Tok234 transcription wrapper.
+Tok234 transcription wrapper for NaijaScribe.
 
-Two backends, one interface:
+Rather than hand-rolling the sherpa-onnx setup, this wraps the *vendored
+reference classes* from Tala Labs (see src/tok234_live.py):
 
-    transcribe("clip.wav", size="mini")   -> raw lowercase text
-    transcribe("clip.wav", size="large")  -> raw lowercase text
+    Tok234MiniLive(model_dir)  -> streaming, 141 MB, on-device
+    Tok234Live(model_dir)      -> sliding-window, 8-bit ONNX, more accurate
 
-`size="mini"` uses the streaming ONNX model (fast, on-device, good for a demo
-that must not depend on the network). `size="large"` uses the richer 8-bit ONNX
-model (more accurate, slower). For maximum accuracy on a laptop you can instead
-run the full-precision NeMo model — see the model card.
+Both take 16 kHz mono float32 audio and handle the model's quirks for us:
+  * drop the leading language tag (<|yo|>, <|pd|>, ...)
+  * map the stand-in digits (ب -> 6, к -> 8)
+  * Mini: 160 ms leading / 1.5 s trailing silence
 
-If the models are missing or sherpa-onnx can't load, this raises a clear error
-so you can flip to `--mock` mode instead of crashing on stage.
+    transcribe("clip.wav", size="mini")   -> (text, guessed_language)
+    transcribe("clip.wav", size="mini", mock=True)  -> canned text
 
-The Tok234 post-processing quirks are handled here:
-  * strip the leading language tag (e.g. `<|yo|>`)
-  * map the stand-in digits:  ب -> 6,  к -> 8
-  * output is lower-case and unpunctuated (the LLM stage fixes that)
+If the model files are missing the error is explicit, so you can fall back to
+`--mock` instead of failing on stage.
 """
 
 from __future__ import annotations
 
-import re
 import subprocess
 import tempfile
 from pathlib import Path
 
 from . import config
-
-# The tokenizer has no pieces for 6 and 8; the model writes these stand-ins.
-STANDIN_DIGITS = {"ب": "6", "к": "8"}
-_LANG_TAG = re.compile(r"<\|[a-z\-]+\|>|^\|[a-z\-]+\|>")
+from .tok234_live import Tok234Live, Tok234MiniLive
 
 
 # ---------------------------------------------------------------------------
-# helpers
+# audio loading
 # ---------------------------------------------------------------------------
 def _load_audio_16k_mono(path: str):
-    """Return (samples, sample_rate) as float32 mono @16 kHz using soundfile,
-    falling back to ffmpeg for non-wav inputs."""
+    """Return float32 mono audio at 16 kHz. Uses soundfile for wav/flac and
+    ffmpeg for everything else (mp4, mp3, m4a voice notes, ...)."""
     import numpy as np
     import soundfile as sf
 
     p = Path(path)
     if p.suffix.lower() in {".wav", ".flac"}:
         audio, sr = sf.read(str(p), dtype="float32", always_2d=True)
-        audio = audio.mean(axis=1)  # to mono
+        audio = audio.mean(axis=1)
     else:
-        # transcode with ffmpeg (mp4/mp3/ogg/voice notes...)
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
             tmp_path = tmp.name
         subprocess.run(
@@ -59,115 +53,58 @@ def _load_audio_16k_mono(path: str):
         audio = audio.mean(axis=1)
 
     if sr != config.SAMPLE_RATE:
-        # simple linear resample — good enough for a prototype
-        import numpy as np
-
         target = config.SAMPLE_RATE
         idx = np.linspace(0, len(audio) - 1, int(len(audio) * target / sr))
         audio = np.interp(idx, np.arange(len(audio)), audio).astype("float32")
-    return audio.astype("float32"), config.SAMPLE_RATE
+    return audio.astype("float32")
 
 
-def _postprocess(text: str) -> str:
-    text = _LANG_TAG.sub("", text).strip()
-    for bad, good in STANDIN_DIGITS.items():
-        text = text.replace(bad, good)
-    return re.sub(r"\s+", " ", text).strip()
-
-
-# ---------------------------------------------------------------------------
-# backends
-# ---------------------------------------------------------------------------
-def _transcribe_mini(samples, sr) -> str:
-    import numpy as np
-    import sherpa_onnx
-
-    f = config.MINI_FILES
-    missing = [str(p) for p in f.values() if not Path(p).exists()]
+def _check_model_dir(model_dir: Path) -> None:
+    needed = ["encoder.onnx", "decoder.onnx", "joiner.onnx", "tokens.txt"]
+    missing = [n for n in needed if not (model_dir / n).exists()]
     if missing:
         raise FileNotFoundError(
-            "Tok234 Mini model files not found:\n  " + "\n  ".join(missing) +
-            "\nRun: bash scripts/fetch_models.sh  (or use --mock)"
+            f"Tok234 files missing in {model_dir}: {missing}\n"
+            "Run:  bash scripts/fetch_models.sh   (or use --mock)"
         )
-
-    recognizer = sherpa_onnx.OnlineRecognizer.from_transducer(
-        tokens=str(f["tokens"]),
-        encoder=str(f["encoder"]),
-        decoder=str(f["decoder"]),
-        joiner=str(f["joiner"]),
-        num_threads=config.NUM_THREADS,
-        sample_rate=sr,
-        feature_dim=config.FEATURE_DIM,
-        decoding_method=config.DECODING_METHOD,
-        enable_endpoint_detection=True,
-        rule1_min_trailing_silence=2.4,
-        rule2_min_trailing_silence=1.2,
-        rule3_min_utterance_length=300,
-    )
-
-    # 160 ms of leading silence keeps accuracy up (per the model card)
-    lead = np.zeros(int(sr * config.MINI_SILENCE_LEAD_S), dtype="float32")
-    tail = np.zeros(int(sr * config.MINI_SILENCE_TAIL_S), dtype="float32")
-    audio = np.concatenate([lead, samples, tail])
-
-    stream = recognizer.create_stream()
-    stream.accept_waveform(sr, audio)
-    stream.input_finished()
-    while recognizer.is_ready(stream):
-        recognizer.decode_stream(stream)
-    return recognizer.get_result(stream)
-
-
-def _transcribe_large_onnx(samples, sr) -> str:
-    import sherpa_onnx
-
-    f = config.LARGE_ONNX_FILES
-    missing = [str(p) for p in f.values() if not Path(p).exists()]
-    if missing:
-        raise FileNotFoundError(
-            "Tok234 Large (8-bit ONNX) files not found:\n  " + "\n  ".join(missing) +
-            "\nRun: bash scripts/fetch_models.sh  (or use --mock)"
-        )
-
-    recognizer = sherpa_onnx.OfflineRecognizer.from_transducer(
-        tokens=str(f["tokens"]),
-        encoder=str(f["encoder"]),
-        decoder=str(f["decoder"]),
-        joiner=str(f["joiner"]),
-        num_threads=config.NUM_THREADS,
-        sample_rate=sr,
-        feature_dim=config.FEATURE_DIM,
-        decoding_method=config.DECODING_METHOD,
-    )
-    stream = recognizer.create_stream()
-    stream.accept_waveform(sr, samples)
-    recognizer.decode_stream(stream)
-    return stream.result.text
 
 
 # ---------------------------------------------------------------------------
 # public API
 # ---------------------------------------------------------------------------
-def transcribe(path: str, size: str = "mini", mock: bool = False) -> str:
-    """Transcribe an audio/video file with Tok234. Returns raw text."""
-    if mock:
-        return _mock_transcript(path)
+def transcribe(path: str, size: str = "mini", mock: bool = False) -> tuple[str, str | None]:
+    """Transcribe an audio/video file with Tok234.
 
-    samples, sr = _load_audio_16k_mono(path)
+    Returns (text, guessed_language_code). Language is the model's hint, e.g.
+    'yo', 'ha', 'ig', 'pd', 'en'.
+    """
+    if mock:
+        return _mock_transcript(path), "pd"
+
+    model_dir = config.MINI_DIR if size == "mini" else config.LARGE_ONNX_DIR
+    _check_model_dir(model_dir)
+
+    samples = _load_audio_16k_mono(path)
+    step = config.SAMPLE_RATE // 10  # feed in 100 ms pieces, like a microphone
+
     if size == "mini":
-        text = _transcribe_mini(samples, sr)
+        t = Tok234MiniLive(str(model_dir), num_threads=config.MINI_THREADS)
     elif size == "large":
-        text = _transcribe_large_onnx(samples, sr)
+        t = Tok234Live(str(model_dir), num_threads=config.LARGE_THREADS,
+                       beam=config.LARGE_BEAM)
     else:
-        raise ValueError(f"unknown size: {size!r} (use 'mini' or 'large')")
-    return _postprocess(text)
+        raise ValueError(f"unknown size {size!r} (use 'mini' or 'large')")
+
+    for i in range(0, len(samples), step):
+        t.accept(samples[i:i + step])
+    text = t.finish()
+    return text, t.language
 
 
 def _mock_transcript(path: str) -> str:
-    """Offline safety net for demos: read a pre-written transcript next to the
-    audio file (clip.wav -> clip.txt), or a generic sample."""
-    p = Path(path)
-    side = p.with_suffix(".txt")
+    """Offline safety net: read a pre-written transcript beside the audio
+    (clip.wav -> clip.txt), else a generic sample."""
+    side = Path(path).with_suffix(".txt")
     if side.exists():
         return side.read_text(encoding="utf-8").strip()
     fallback = config.SAMPLE_DIR / "transcript_yo.txt"
@@ -180,4 +117,5 @@ def _mock_transcript(path: str) -> str:
 if __name__ == "__main__":
     import sys
 
-    print(transcribe(sys.argv[1], size="mini", mock="--mock" in sys.argv))
+    txt, lang = transcribe(sys.argv[1], size="mini", mock="--mock" in sys.argv)
+    print(f"[{lang}] {txt}")

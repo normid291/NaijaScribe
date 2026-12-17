@@ -35,8 +35,9 @@ and runs **offline on a budget phone**. An LLM layer then repairs and formats th
 ```
 NaijaScribe/
 ├── src/
-│   ├── config.py        # model paths, feature dims, LLM settings (VERIFY model card!)
-│   ├── transcribe.py    # Tok234 wrapper (Mini=streaming, Large=offline) + mock fallback
+│   ├── config.py        # model dirs + LLM settings
+│   ├── tok234_live.py   # VENDORED reference classes from Tala Labs (do not edit)
+│   ├── transcribe.py    # wraps Tok234MiniLive/Tok234Live + mock fallback
 │   ├── cleanup.py       # LLM: repair text, translate, write captions + calendar
 │   └── pipeline.py      # CLI that ties it together:  python -m src.pipeline clip.wav
 ├── scripts/

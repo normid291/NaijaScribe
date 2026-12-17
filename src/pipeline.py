@@ -60,8 +60,10 @@ def main() -> None:
     out_dir = Path(args.out) if args.out else config.OUT_DIR
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    raw = transcribe(args.audio, size=args.size, mock=args.mock)
+    raw, lang_guess = transcribe(args.audio, size=args.size, mock=args.mock)
     res = cleanup_result(raw, lang=args.lang, mock=args.mock)
+    if not res.detected_language and lang_guess:
+        res.detected_language = config.LANGUAGE_NAMES.get(lang_guess, lang_guess)
 
     stem = Path(args.audio).stem
     (out_dir / f"{stem}.json").write_text(

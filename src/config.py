@@ -1,14 +1,12 @@
 """
 Central config for NaijaScribe.
 
-⚠️ VERIFY THESE AGAINST THE TOK234 MODEL CARD before you rely on them:
-   https://huggingface.co/Ray-Tala/Tok234        (Large)
-   https://huggingface.co/Ray-Tala/Tok234-Mini   (Mini)
+Model dirs match what `scripts/fetch_models.sh` downloads. The reference
+classes in src/tok234_live.py handle the (verified) model parameters, so
+there is nothing to guess here anymore.
 
-The feature_dim / sample_rate / file names below are the documented defaults,
-but the exact ONNX filenames live in the model repo. Run `scripts/fetch_models.sh`
-and then `ls` the model folder — align MODEL_FILES to what is actually there.
-If a value is wrong you get a confusing sherpa-onnx error, not a nice one.
+  models/tok234-mini-int8/{encoder,decoder,joiner}.onnx + tokens.txt   (141 MB)
+  models/tok234-int8/{encoder,decoder,joiner}.onnx + tokens.txt        (~922 MB)
 """
 
 from __future__ import annotations
@@ -25,33 +23,14 @@ MODELS_DIR = ROOT / "models"
 OUT_DIR = ROOT / "out"
 SAMPLE_DIR = ROOT / "data" / "sample"
 
-# --- Tok234 Mini (streaming, 141 MB, on-device / browser) -------------------
-MINI_DIR = MODELS_DIR / "tok234-mini-int8"
-MINI_FILES = {
-    "tokens": MINI_DIR / "tokens.txt",
-    "encoder": MINI_DIR / "encoder-epoch-99-avg-1.int8.onnx",  # ← verify exact name
-    "decoder": MINI_DIR / "decoder-epoch-99-avg-1.onnx",
-    "joiner": MINI_DIR / "joiner-epoch-99-avg-1.int8.onnx",
-}
+# --- Tok234 model dirs ------------------------------------------------------
+MINI_DIR = MODELS_DIR / "tok234-mini-int8"      # streaming, 141 MB, on-device
+LARGE_ONNX_DIR = MODELS_DIR / "tok234-int8"     # sliding-window, 8-bit ONNX
 
-# --- Tok234 Large, 8-bit ONNX (whole-recording, ~922 MB) --------------------
-LARGE_ONNX_DIR = MODELS_DIR / "tok234-int8"
-LARGE_ONNX_FILES = {
-    "tokens": LARGE_ONNX_DIR / "tokens.txt",
-    "encoder": LARGE_ONNX_DIR / "encoder.int8.onnx",   # ← verify exact name
-    "decoder": LARGE_ONNX_DIR / "decoder.onnx",
-    "joiner": LARGE_ONNX_DIR / "joiner.int8.onnx",
-}
-
-# --- decoder / audio settings (from the Tok234 model card) ------------------
-SAMPLE_RATE = 16000          # model expects 16 kHz mono
-FEATURE_DIM = 80             # log-mel bins; VERIFY (Large may differ)
-NUM_THREADS = 4
-DECODING_METHOD = "greedy_search"   # phone-safe. Use beam_search on laptop for accuracy.
-
-# Mini streaming: the model card says text updates every ~1.12 s of audio.
-MINI_SILENCE_LEAD_S = 0.16   # feed 160 ms of silence before audio (else WER worse)
-MINI_SILENCE_TAIL_S = 1.5    # feed 1.5 s of silence at the end, then finish
+SAMPLE_RATE = 16000
+MINI_THREADS = 2      # reference uses 2 (2 beat 4 on phones)
+LARGE_THREADS = 4
+LARGE_BEAM = 4        # reference default; beam=1 (greedy) is ~3x faster on CPU
 
 # --- LLM cleanup stage ------------------------------------------------------
 LLM_API_KEY = os.getenv("LLM_API_KEY", "")
@@ -62,7 +41,8 @@ LANGUAGE_NAMES = {
     "yo": "Yoruba",
     "ha": "Hausa",
     "ig": "Igbo",
+    "pd": "Nigerian Pidgin",
     "pcm": "Nigerian Pidgin",
+    "en": "Nigerian English",
     "en-ng": "Nigerian English",
-    "en": "English",
 }
