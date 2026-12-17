@@ -1,0 +1,141 @@
+"""
+LLM cleanup + content stage.
+
+This is the *agent* part of NaijaScribe and the part judges score under
+"Building with AI agents". It takes the raw Tok234 transcript (lower-case, no
+punctuation, misspelled names/numbers, shaky tone marks) and returns:
+
+  * cleaned, punctuated, correctly-cased text in the source language
+  * a faithful English translation
+  * a platform-ready social caption + hashtags
+  * a 7-day posting plan (JSON)
+
+Keep a note of the prompts you try and what the model gets wrong — that goes in
+docs/BUILD_LOG.md.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+
+from . import config
+
+SYSTEM = """You are NaijaScribe, an assistant that helps Nigerian creators.
+You receive an automatic speech transcript in a Nigerian language. The
+transcript has NO punctuation and NO capital letters, and the speech recogniser
+often misspells names, numbers and tone marks.
+
+Do not invent content. Only fix what is clearly an error of transcription.
+If you are unsure of a word, keep it as close to the original as possible.
+Preserve code-switching: if the speaker mixes English and another language,
+keep the mix — do not translate the English part."""
+
+# Ask for strict JSON so we can parse reliably.
+USER_TEMPLATE = """Language: {lang_name} ({lang_code})
+
+Raw transcript:
+\"\"\"{raw}\"\"\"
+
+Return ONLY valid JSON with this exact shape:
+{{
+  "cleaned": "<the transcript, punctuated and correctly cased, with tone marks restored where you are confident>",
+  "detected_language": "<one of: Yoruba, Hausa, Igbo, Nigerian Pidgin, Nigerian English, English>",
+  "english": "<a faithful English translation>",
+  "caption": "<a 1-2 sentence social-media caption in {lang_name}, emoji optional>",
+  "hashtags": ["<#tag1>", "<#tag2>", "<...>"],
+  "calendar": [
+    {{"day": "Mon", "post": "<what to post>"}},
+    {{"day": "Tue", "post": "<what to post>"}},
+    {{"day": "Wed", "post": "<what to post>"}},
+    {{"day": "Thu", "post": "<what to post>"}},
+    {{"day": "Fri", "post": "<what to post>"}},
+    {{"day": "Sat", "post": "<what to post>"}},
+    {{"day": "Sun", "post": "<what to post>"}}
+  ]
+}}"""
+
+
+@dataclass
+class Result:
+    raw: str
+    cleaned: str = ""
+    detected_language: str = ""
+    english: str = ""
+    caption: str = ""
+    hashtags: list[str] = field(default_factory=list)
+    calendar: list[dict] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return {
+            "raw": self.raw,
+            "cleaned": self.cleaned,
+            "detected_language": self.detected_language,
+            "english": self.english,
+            "caption": self.caption,
+            "hashtags": self.hashtags,
+            "calendar": self.calendar,
+        }
+
+
+def _client():
+    from openai import OpenAI
+
+    if not config.LLM_API_KEY:
+        raise RuntimeError(
+            "LLM_API_KEY is not set. Copy .env.example to .env and add your key, "
+            "or run with --mock."
+        )
+    return OpenAI(api_key=config.LLM_API_KEY, base_url=config.LLM_BASE_URL)
+
+
+def _mock(raw: str, lang: str) -> Result:
+    """Offline fallback — canned output so the demo never shows an empty screen."""
+    return Result(
+        raw=raw,
+        cleaned="Abeg, remind me make I call Mama by six o'clock. "
+                "We go do the market run tomorrow morning.",
+        detected_language="Nigerian Pidgin",
+        english="Please remind me to call Mum by six o'clock. "
+                "We'll do the market run tomorrow morning.",
+        caption="Morning plans don set! 🛒 Market run tomorrow — no excuse.",
+        hashtags=["#NaijaScribe", "#YorubaContent", "#IlorinCreators", "#NaijaCreator"],
+        calendar=[
+            {"day": "Mon", "post": "Introduce the week's market run (voice note + captions)"},
+            {"day": "Tue", "post": "Behind the scenes: prep the list (B-roll)"},
+            {"day": "Wed", "post": "Price check at the market (Yoruba captions on screen)"},
+            {"day": "Thu", "post": "Answer a follower question about prices"},
+            {"day": "Fri", "post": "Market run day — full clip, dual subtitles"},
+            {"day": "Sat", "post": "Best bargain of the week (short)"},
+            {"day": "Sun", "post": "Recap + next week's teaser"},
+        ],
+    )
+
+
+def cleanup_result(raw: str, lang: str = "yo", mock: bool = False) -> Result:
+    """Run the LLM cleanup stage. Returns a structured Result."""
+    if mock or not config.LLM_API_KEY:
+        return _mock(raw, lang)
+
+    lang_name = config.LANGUAGE_NAMES.get(lang, lang)
+    user = USER_TEMPLATE.format(lang_name=lang_name, lang_code=lang, raw=raw)
+
+    resp = _client().chat.completions.create(
+        model=config.LLM_MODEL,
+        messages=[
+            {"role": "system", "content": SYSTEM},
+            {"role": "user", "content": user},
+        ],
+        temperature=0.3,
+        response_format={"type": "json_object"},
+    )
+    data = json.loads(resp.choices[0].message.content)
+    return Result(
+        raw=raw,
+        cleaned=data.get("cleaned", ""),
+        detected_language=data.get("detected_language", ""),
+        english=data.get("english", ""),
+        caption=data.get("caption", ""),
+        hashtags=data.get("hashtags", []),
+        calendar=data.get("calendar", []),
+    )

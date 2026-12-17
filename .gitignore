@@ -1,0 +1,31 @@
+# secrets
+.env
+*.key
+
+# model weights (huge — never commit; download with scripts/fetch_models.sh)
+models/
+*.nemo
+*.onnx
+*.onnx.data
+*.bin
+
+# python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# outputs
+out/*
+!out/.gitkeep
+
+# media (keep repo small; add only tiny sample clips if needed)
+*.mp4
+*.mkv
+*.mov
+
+# os
+.DS_Store

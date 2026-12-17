@@ -1,0 +1,70 @@
+# Benchmarks — the "Whisper can't do this" slide
+
+All numbers below are **word error rate (WER, %), lower is better**, from the
+Tok234 model card and Tala Labs technical report (Dec 2026). WER counts every
+wrong, missing or extra word. Anything ≥ 100% means the model is worse than
+useless.
+
+> ⚠️ These are **vendor-reported** on Tala Labs' own held-out sets. They publish
+> methodology, confidence intervals and a per-clip comparison set, which is
+> unusually rigorous — but the set is small (~75 clips/language) and mostly read
+> speech. Say "reported" on stage, and if you have time, reproduce one row
+> yourself on your own clip. That's a strong flex.
+
+## Comparison set — 299 held-out clips (Pidgin, Hausa, Yoruba, Igbo), averaged
+
+| System | Size | Clean | Noisy phone call |
+|---|---|---|---|
+| **Tok234 (Large, greedy)** | 2.5 GB | **19.9** | **37.4** |
+| Tok234 8-bit (live text) | 922 MB | 21.0 | 39.9 |
+| Tok234 Mini (this repo's default) | 141 MB | 28.7 | 50.9 |
+| ElevenLabs Scribe v2 | cloud | 25.9 | 63.4 |
+| SBPN-Large (upstream of Tok234) | 2.5 GB | 23.9 | 46.2 |
+| Meta MMS 1B-all | 3.9 GB | 42.4 | 70.6 |
+| Meta Omnilingual ASR 1B | 3.9 GB | 43.3 | 72.8 |
+| OpenAI Whisper large-v3 | 3.1 GB | 89.1 | 122.0 |
+
+**Headline:** on noisy phone calls, Tok234 makes **41% fewer errors than
+ElevenLabs Scribe v2**, and beats every open multilingual model — while being up
+to **28× smaller**.
+
+## Per-language, Tok234 vs ElevenLabs (clean / noisy call)
+
+| Language | Tok234 | ElevenLabs | Tok234 advantage (noisy) |
+|---|---|---|---|
+| Nigerian Pidgin | 16.1 / 33.0 | 34.3 / 62.4 | −29.4 pts |
+| Hausa | 13.9 / 28.5 | 14.9 / 54.4 | −25.9 pts |
+| Yoruba | 22.8 / 45.8 | 25.1 / 73.2 | −27.4 pts |
+| Igbo | 27.0 / 42.3 | 29.1 / 63.8 | −21.5 pts |
+
+On clean audio the Hausa/Igbo/Yoruba gaps are **not statistically significant**;
+the real, reliable win is on **noisy calls** and in **Pidgin**.
+
+## Whisper's actual language list (the point of the whole pitch)
+
+- Whisper large-v3 supports **Yoruba and Hausa only** among these.
+- **Igbo: not supported.** **Nupe: not supported.**
+- And on the languages it *does* claim, its WER is **~89% (clean)** and **~122%
+  (noisy)** — i.e. unusable.
+
+## If you want to reproduce a number yourself
+
+Run both on the same clip and compare against your ground-truth transcript:
+
+```bash
+# Tok234
+python -m src.pipeline data/sample/sample_yo.wav --lang yo
+
+# Whisper (via any API or the whisper CLI), then compute WER with jiwer:
+pip install jiwer
+python - <<'PY'
+import jiwer
+ref = open("data/sample/sample_yo.txt").read()
+hyp = open("out/whisper_hyp.txt").read()
+print(jiwer.wer(ref, hyp))
+PY
+```
+
+Cite: Wuyep, R. (2026). *Tok234: pocket-sized Nigerian-language speech
+recognition.* Tala Labs technical report. Plus upstream SBPN (Ogun et al.) and
+NVIDIA Parakeet-TDT-0.6B-v3.

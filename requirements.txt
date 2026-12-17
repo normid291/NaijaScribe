@@ -1,0 +1,16 @@
+# --- ASR: Tok234 -----------------------------------------------------------
+# Tok234 Mini / Large-8bit use ONNX via sherpa-onnx (light, works on CPU).
+sherpa-onnx>=1.10.0
+soundfile>=0.12.1
+numpy>=1.26
+
+# --- Full-precision Tok234 (optional, heavy) -------------------------------
+# Only needed if you run the 2.5 GB NeMo model. Comment out for the Mini path.
+# nemo_toolkit[asr]>=1.23
+
+# --- LLM cleanup stage -----------------------------------------------------
+openai>=1.30.0            # OpenAI-compatible client (works with OpenAI, Gemini-compat, etc.)
+python-dotenv>=1.0.0
+
+# --- media ----------------------------------------------------------------
+# ffmpeg must be installed on the system (apt: sudo apt install ffmpeg)
