@@ -372,7 +372,8 @@ function render(d) {
   $('cleaned').textContent = d.cleaned || '';
   $('english').textContent = d.english || '';
   const tl = (d.translation_language || '').trim();
-  if (d.translation && tl && tl.toLowerCase() !== 'english') {
+  const sameAsSource = tl && tl.toLowerCase() === (d.detected_language || '').trim().toLowerCase();
+  if (d.translation && tl && tl.toLowerCase() !== 'english' && !sameAsSource && d.translation !== d.cleaned) {
     $('targetCard').style.display = '';
     $('targetLabel').textContent = 'Translation · ' + tl;
     $('translation').textContent = d.translation;

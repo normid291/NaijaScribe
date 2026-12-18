@@ -71,7 +71,9 @@ Return ONLY valid JSON with this exact shape:
 
 Rules:
 - Use the speaker's language for captions/hashtags unless the content is English.
-- Each platform caption must fit that platform's style and length.
+- Each platform caption must fit that platform's style and length, and must be
+  genuinely different from the other platforms (do not paste the same sentence
+  everywhere — vary the hook, wording and structure).
 - For Nupe, give your best effort; keep names and loanwords untranslated. If a
   word has no confident Nupe equivalent, keep it in the source language."""
 

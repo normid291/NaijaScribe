@@ -40,11 +40,18 @@ def _ffmpeg_decode(p: Path):
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
         tmp_path = tmp.name
     try:
-        subprocess.run(
+        proc = subprocess.run(
             ["ffmpeg", "-y", "-i", str(p), "-ac", "1", "-ar", "16000", tmp_path],
-            check=True, capture_output=True,
+            capture_output=True, text=True,
         )
-        audio, sr = sf.read(tmp_path, dtype="float32", always_2d=True)
+        if proc.returncode != 0:
+            lines = [ln.strip() for ln in (proc.stderr or "").splitlines() if ln.strip()]
+            detail = lines[-1] if lines else f"exit status {proc.returncode}"
+            raise ValueError(f"ffmpeg could not decode {p.name}: {detail}")
+        try:
+            audio, sr = sf.read(tmp_path, dtype="float32", always_2d=True)
+        except Exception as e:
+            raise ValueError(f"audio file {p.name} could not be decoded: {e}") from e
         return audio.mean(axis=1), sr
     finally:
         Path(tmp_path).unlink(missing_ok=True)

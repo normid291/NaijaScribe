@@ -179,11 +179,17 @@ produced, and what you checked / fixed yourself.
     platform captions and 7 calendar days returned.
   - CLI `--mock --target-lang yo` and `--target-lang` flags work; `py_compile`
     clean; server returns `id="targetLang"` and `id="platforms"` in the HTML.
+- **Follow-up UI QA (Mini):** browser re-test showed all 5 platform cards, the
+  Hausa translation card and the 7-day platform calendar render correctly.
+  Fixed two issues found during QA: (1) corrupt audio now returns a clear
+  `ValueError: ffmpeg could not decode …` instead of a raw subprocess error;
+  (2) the translation card is hidden when the target equals the source language
+  (it duplicated the cleaned transcript). Prompt tightened so platform captions
+  vary by platform instead of repeating one sentence.
 - **Honest caveats:** **Nupe has no ASR** (Tok234 doesn't cover it) and the Nupe
   text output is experimental, unverified by a native speaker and visibly rough.
   English → local translation was tested on a text transcript, not through an
-  English audio clip (no English sample clip was recorded). Browser UI JS not
-  re-clicked after the change (browser tab timed out); API + HTML checked.
+  English audio clip (no English sample clip was recorded).
 
 ### Sat 19 Dec — Demo + submission
 - **Goal:** record the ≤2 min demo video and submit.
