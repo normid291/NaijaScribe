@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NaijaScribe — local-language captions & content agent</title>
+<style>
+  :root { --green:#0a5c36; --lime:#b7e4a0; --ink:#10221a; --muted:#5c6b63; --line:#e2e8e4; --bg:#f6f8f6; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:'Poppins',system-ui,Segoe UI,Roboto,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 28px 18px 80px; }
+  header h1 { margin: 0 0 4px; font-size: 26px; }
+  header p { margin: 0; color: var(--muted); }
+  .badge { display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; background:#e8f3e8; color:var(--green); margin-left:6px; vertical-align:middle; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; margin-top:16px; }
+  label { display:block; font-size:13px; font-weight:600; margin-bottom:6px; }
+  select, input[type=file] { font:inherit; padding:9px 10px; border:1px solid var(--line); border-radius:9px; background:#fff; width:100%; }
+  .row { display:grid; grid-template-columns: 1fr 1fr 1fr; gap:12px; margin-bottom:12px; }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:6px; }
+  button { font:inherit; font-weight:600; border:0; border-radius:9px; padding:11px 16px; cursor:pointer; }
+  button.primary { background:var(--green); color:#fff; }
+  button.ghost { background:#eef4ee; color:var(--green); }
+  button:disabled { opacity:.55; cursor:progress; }
+  .status { margin-top:10px; color:var(--muted); font-size:14px; }
+  .grid { display:grid; grid-template-columns: 1fr 1fr; gap:14px; }
+  @media (max-width:640px){ .row,.grid{grid-template-columns:1fr;} }
+  .out h3 { margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  .out p { margin:0; line-height:1.55; white-space:pre-wrap; }
+  .mono { font-family:'Courier Prime', ui-monospace, monospace; }
+  .pills span { display:inline-block; background:#eef4ee; color:var(--green); border-radius:999px; padding:3px 9px; margin:0 6px 6px 0; font-size:13px; }
+  .cal { list-style:none; padding:0; margin:0; }
+  .cal li { padding:6px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+  .cal b { color:var(--green); display:inline-block; min-width:44px; }
+  .err { color:#a11; background:#fff3f3; border-color:#f2c7c7; }
+  .muted { color:var(--muted); font-size:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>NaijaScribe <span class="badge">Tok234 · offline ASR</span></h1>
+    <p>Turn a Yoruba, Hausa, Igbo or Pidgin voice note into captions, translation and a posting plan.</p>
+  </header>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <label for="audio">Voice note / video</label>
+        <input id="audio" type="file" accept="audio/*,video/*,.wav,.mp3,.m4a,.mp4,.ogg,.flac">
+      </div>
+      <div>
+        <label for="lang">Language</label>
+        <select id="lang">
+          <option value="auto">Auto-detect</option>
+          <option value="yo">Yorùbá</option>
+          <option value="ha">Hausa</option>
+          <option value="ig">Igbo</option>
+          <option value="pcm">Nigerian Pidgin</option>
+          <option value="en">Nigerian English</option>
+        </select>
+      </div>
+      <div>
+        <label for="size">Model</label>
+        <select id="size">
+          <option value="mini">Mini (141 MB, fast)</option>
+          <option value="large">Large (more accurate)</option>
+        </select>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="go">Transcribe</button>
+      <button class="ghost" id="sample">Try the sample clip</button>
+    </div>
+    <div class="status" id="status"></div>
+    {% if not llm_available %}<p class="muted" id="llmnote">No LLM key set — cleanup will use the built-in sample text. Tok234 transcription still runs for real.</p>{% endif %}
+  </div>
+
+  <div id="results" hidden>
+    <div class="card out">
+      <h3>Raw transcript · Tok234</h3>
+      <p class="mono" id="raw"></p>
+      <p class="muted" id="meta"></p>
+    </div>
+    <div class="grid">
+      <div class="card out"><h3>Cleaned transcript</h3><p id="cleaned"></p></div>
+      <div class="card out"><h3>English translation</h3><p id="english"></p></div>
+    </div>
+    <div class="grid">
+      <div class="card out"><h3>Caption</h3><p id="caption"></p><div class="pills" id="tags"></div></div>
+      <div class="card out"><h3>7-day posting plan</h3><ul class="cal" id="cal"></ul></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const state = { busy: false };
+
+function setBusy(on, msg) {
+  state.busy = on;
+  $('go').disabled = on; $('sample').disabled = on;
+  $('status').textContent = msg || '';
+}
+
+function render(d) {
+  if (!d.ok) {
+    setBusy(false, '');
+    $('results').hidden = true;
+    alert((d.stage ? '[' + d.stage + '] ' : '') + (d.error || 'Something went wrong'));
+    return;
+  }
+  $('results').hidden = false;
+  $('raw').textContent = d.raw || '(empty)';
+  $('cleaned').textContent = d.cleaned || '';
+  $('english').textContent = d.english || '';
+  $('caption').textContent = d.caption || '';
+  $('tags').innerHTML = (d.hashtags || []).map(t => `<span>${t}</span>`).join('');
+  $('cal').innerHTML = (d.calendar || []).map(x => `<li><b>${x.day}</b> ${x.post}</li>`).join('');
+  const bits = [d.size, d.lang, d.lang_guess ? 'detected:' + d.lang_guess : null,
+                'ASR ' + d.asr_seconds + 's', 'LLM ' + d.llm_seconds + 's'];
+  if (!d.llm_used) bits.push('cleanup: sample fallback' + (d.llm_error ? ' (' + d.llm_error + ')' : ''));
+  $('meta').textContent = bits.filter(Boolean).join(' · ');
+  setBusy(false, 'Done.');
+}
+
+async function post(url, body) {
+  const r = await fetch(url, { method: 'POST', body });
+  if (!r.ok) { alert('Server error ' + r.status); setBusy(false, ''); return; }
+  render(await r.json());
+}
+
+$('go').onclick = () => {
+  const f = $('audio').files[0];
+  if (!f) { alert('Choose an audio or video file first.'); return; }
+  const fd = new FormData();
+  fd.append('audio', f); fd.append('lang', $('lang').value); fd.append('size', $('size').value);
+  setBusy(true, 'Transcribing with Tok234…');
+  post('/api/process', fd);
+};
+
+$('sample').onclick = () => {
+  const fd = new FormData();
+  fd.append('lang', $('lang').value === 'auto' ? 'pcm' : $('lang').value);
+  fd.append('size', $('size').value);
+  setBusy(true, 'Transcribing the sample clip…');
+  post('/api/sample', fd);
+};
+</script>
+</body>
+</html>

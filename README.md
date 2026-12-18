@@ -70,12 +70,13 @@ first, then it works in the lab.
 ## Run
 
 ```bash
-# Real transcription (needs the models downloaded)
-python -m src.pipeline data/sample/sample_yo.wav --lang yo
+# Web UI (recommended for the demo) — open http://127.0.0.1:5000
+python app.py
 
-# Mock mode — no models, no network. Uses a pre-written transcript.
-# Use this if the Wi-Fi dies during your demo.
-python -m src.pipeline data/sample/sample_yo.wav --lang yo --mock
+# CLI
+python -m src.pipeline data/sample/sample_pcm.wav --lang pcm
+python -m src.pipeline data/sample/sample_pcm.wav --lang pcm --size large
+python -m src.pipeline data/sample/sample_pcm.wav --lang pcm --mock   # no models/network
 ```
 
 Outputs land in `out/`: cleaned transcript, English translation, caption + hashtags,

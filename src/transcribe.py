@@ -69,6 +69,43 @@ def _check_model_dir(model_dir: Path) -> None:
         )
 
 
+# --- cached recognizers (loaded once per process) -------------------------
+_REC_CACHE: dict = {}
+
+
+def _mini_instance(model_dir: Path, num_threads: int) -> Tok234MiniLive:
+    """Fresh Tok234MiniLive stream, reusing a cached recognizer (avoids ~7.5 s
+    model load on every request)."""
+    import numpy as np
+
+    key = ("mini", str(model_dir), num_threads)
+    rec = _REC_CACHE.get(key)
+    if rec is None:
+        rec = Tok234MiniLive(str(model_dir), num_threads=num_threads).rec
+        _REC_CACHE[key] = rec
+    t = object.__new__(Tok234MiniLive)
+    t.rec = rec
+    t.stream = rec.create_stream()
+    t.language = None
+    t.accept(np.zeros(int(0.16 * config.SAMPLE_RATE), np.float32))
+    return t
+
+
+def _large_instance(model_dir: Path, num_threads: int, beam: int) -> Tok234Live:
+    """Fresh Tok234Live stream, reusing a cached recognizer."""
+    key = ("large", str(model_dir), num_threads, beam)
+    rec = _REC_CACHE.get(key)
+    if rec is None:
+        rec = Tok234Live(str(model_dir), num_threads=num_threads, beam=beam).rec
+        _REC_CACHE[key] = rec
+    t = object.__new__(Tok234Live)
+    t.rec = rec
+    t.done = []
+    t.language = None
+    t._new_phrase()
+    return t
+
+
 # ---------------------------------------------------------------------------
 # public API
 # ---------------------------------------------------------------------------
@@ -88,10 +125,9 @@ def transcribe(path: str, size: str = "mini", mock: bool = False) -> tuple[str, 
     step = config.SAMPLE_RATE // 10  # feed in 100 ms pieces, like a microphone
 
     if size == "mini":
-        t = Tok234MiniLive(str(model_dir), num_threads=config.MINI_THREADS)
+        t = _mini_instance(model_dir, config.MINI_THREADS)
     elif size == "large":
-        t = Tok234Live(str(model_dir), num_threads=config.LARGE_THREADS,
-                       beam=config.LARGE_BEAM)
+        t = _large_instance(model_dir, config.LARGE_THREADS, config.LARGE_BEAM)
     else:
         raise ValueError(f"unknown size {size!r} (use 'mini' or 'large')")
 
