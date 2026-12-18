@@ -1,19 +1,21 @@
 # Sample data
 
-Put a couple of short test clips here so you always have something to demo,
-even with no network and no model loaded.
+Short public clips used to validate NaijaScribe and to keep the demo safe
+(no microphone or upload needed — the UI's sample buttons use these). Each
+`.wav` has a `.txt` ground-truth transcript beside it.
 
-Recommended:
-- `sample_yo.wav` — 20–30 s of Yoruba voice-note speech
-- `sample_pcm.wav` — Nigerian Pidgin (great for a code-switching demo)
-- `sample_yo.txt` — the **correct** transcript of `sample_yo.wav`
-  (used by `--mock`, and as your ground truth when you measure WER)
-- `transcript_yo.txt` — generic fallback transcript
+| Clip | Language | Duration | Source (Hugging Face) |
+|---|---|---|---|
+| `sample_yo.wav` | Yorùbá | ~8 s | `thisniyi/yoruba-speech-project-v2`, train row 0 |
+| `sample_pcm.wav` | Nigerian Pidgin | 4.1 s | `asr-nigerian-pidgin/nigerian-pidgin-1.0`, validation row 0 |
+| `sample_ha.wav` | Hausa | 5.9 s | `McGill-NLP/NaijaS2ST`, hausa split row 0 |
+| `sample_ig.wav` | Igbo | 11.6 s | `McGill-NLP/NaijaS2ST`, igbo split row 0 |
 
-Rules of the road:
-- **Only use speech you have permission to use.** Record yourself, or use a
-  willing friend. Do not put other people's voices into a public repo.
-- Keep clips small (< 1 MB each) so the repo stays light.
-
-To make a demo clip from your phone: record a voice note, then
-`ffmpeg -i input.m4a -ac 1 -ar 16000 -t 30 sample_yo.wav`.
+Notes:
+- Fetched via the Hugging Face datasets-server row API (single row, no large
+  parquet download). Check each source dataset's licence before redistributing.
+- `_smoketest.wav` is a synthetic tone used to prove the model loads; not speech.
+- `transcript_yo.txt` is a generic fallback used by `--mock` when a clip has no
+  `.txt` beside it.
+- Keep clips small (< 1 MB each). To make your own demo clip:
+  `ffmpeg -i input.m4a -ac 1 -ar 16000 -t 30 data/sample/my_clip.wav`.

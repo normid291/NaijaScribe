@@ -34,7 +34,7 @@ Preserve code-switching: if the speaker mixes English and another language,
 keep the mix — do not translate the English part."""
 
 # Ask for strict JSON so we can parse reliably.
-USER_TEMPLATE = """Language: {lang_name} ({lang_code})
+USER_TEMPLATE = """Language: {lang_line}
 
 Raw transcript:
 \"\"\"{raw}\"\"\"
@@ -44,7 +44,7 @@ Return ONLY valid JSON with this exact shape:
   "cleaned": "<the transcript, punctuated and correctly cased, with tone marks restored where you are confident>",
   "detected_language": "<one of: Yoruba, Hausa, Igbo, Nigerian Pidgin, Nigerian English, English>",
   "english": "<a faithful English translation>",
-  "caption": "<a 1-2 sentence social-media caption in {lang_name}, emoji optional>",
+  "caption": "<a 1-2 sentence social-media caption in the same language as the transcript, emoji optional>",
   "hashtags": ["<#tag1>", "<#tag2>", "<...>"],
   "calendar": [
     {{"day": "Mon", "post": "<what to post>"}},
@@ -125,8 +125,13 @@ def cleanup_result(raw: str, lang: str = "yo", mock: bool = False) -> Result:
     if mock or not config.LLM_API_KEY:
         return _mock(raw, lang)
 
-    lang_name = config.LANGUAGE_NAMES.get(lang, lang)
-    user = USER_TEMPLATE.format(lang_name=lang_name, lang_code=lang, raw=raw)
+    if lang in config.LANGUAGE_NAMES:
+        lang_line = f"{config.LANGUAGE_NAMES[lang]} ({lang})"
+    else:
+        # auto-detect: the ASR language tag is unreliable (e.g. Hausa -> en)
+        lang_line = ("unknown — detect from the transcript "
+                     "(Yoruba, Hausa, Igbo, Nigerian Pidgin or Nigerian English)")
+    user = USER_TEMPLATE.format(lang_line=lang_line, raw=raw)
 
     resp = _client().chat.completions.create(
         model=config.LLM_MODEL,

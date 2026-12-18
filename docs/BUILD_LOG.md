@@ -81,8 +81,31 @@ produced, and what you checked / fixed yourself.
 - **What I fixed or decided myself:** added Yoruba sample to the UI; kept Pidgin
   as a second one-click sample.
 
-### Sat 19 Dec — Baseline reality check / demo + submission
-- **Goal:** fill in after the Whisper comparison and final demo.
+### Fri 18 Dec — UI redesign + breadth tests
+- **Goal:** make the demo UI presentable and test the remaining languages and formats.
+- **What the agent did:** rebuilt `templates/index.html` (hero, stats, drag-and-drop,
+  audio player, pipeline stepper, loading animation, result cards, copy-caption
+  button); added `/api/sample_audio/<which>` to serve sample clips.
+- **What I checked / tested:**
+  - clicked the Yorùbá sample in the real browser → full result rendered with
+    audio player, raw/cleaned transcript, translation, caption + hashtags, 7-day plan;
+  - fetched Hausa + Igbo clips from `McGill-NLP/NaijaS2ST` (row 0 each) and ran
+    Mini on them (results in `docs/BENCHMARKS.md`);
+  - uploaded MP3 and MP4 (ffmpeg path) with `lang=auto` → real transcripts, LLM
+    resolved `yo`;
+  - concatenated all three clips to 25.8 s → transcribed in 6.6 s.
+- **What broke / what I fixed:** Mini's language tag guessed `en` on the Hausa
+  clip; changed `auto` mode to let the LLM detect the language from the
+  transcript (verified: auto + Hausa raw text → detected `Hausa`). CV/name
+  mistakes remain (`Sanocy`↔`Sanusi`, `Bujumbura`→`jumbari`) — noted honestly,
+  not hard-coded.
+- **Artifacts:** `docs/NaijaScribe_slides.pdf` (5 slides, built by
+  `scripts/make_slides.py`), `docs/SUBMISSION.md` (title 66 / description 428
+  chars), UI screenshots in `docs/assets/`.
+
+### Sat 19 Dec — Demo + submission
+- **Goal:** record the ≤2 min demo video and submit.
+- **To fill:** what broke on stage / just before, and how I recovered.
 
 ---
 

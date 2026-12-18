@@ -1,7 +1,8 @@
 # Final submission — 5 slides (PDF, max 5)
 
-Export from Google Slides / Canva / Keynote to PDF. One idea per slide, big text,
-screenshots over paragraphs. Align to the judging weights.
+**Built deck:** `docs/NaijaScribe_slides.pdf` (source: `scripts/make_slides.py`
+→ `docs/NaijaScribe_slides.pptx`). Edit the script and re-run to regenerate.
+The outline below is the original plan; the generated deck follows it.
 
 ---
 

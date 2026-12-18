@@ -56,9 +56,17 @@ Measured on this machine (2 threads, cached recognizer), using public clips in
 |---|---|---|---|
 | Pidgin (`sample_pcm.wav`, 4.1 s) | `sanusi reveal am for one interview with financial times` | `sanocy reveal am for one interview with financial times` | 1/9 word substitution = **11.1% WER** (a name) |
 | Yoruba (`sample_yo.wav`, ~8 s) | `pàtàkì ni igba ọgbẹlẹ nígbàtí iṣẹ oko din kù` | `pàtàkì nígbà ọ̀gbẹlẹ̀ nígbà tí iṣẹ́ oko dínkù` | content words all correct; token spacing/merging and tone marks differ (raw normalized token WER 66.7%) |
+| Hausa (`sample_ha.wav`, 5.9 s) | `Welsh AMs ta damu game da 'yadda ake zama kamar wawaye'` | `well says tadamu gameda ake zama wawaye` | misses English loanwords + contractions; language tag mis-guessed `en` (LLM auto-detect fixes it) |
+| Igbo (`sample_ig.wav`, 11.6 s) | `Ụfọdụ ndị agbataobi bi na mpụga Bujumbura, bụ isi obodo Burundi, iju mmiri na-abaịakarị ebe ahụ mana ndị gọọmenti anaghị achọ ụzọ a ga-esi gbochie ya gbam gbam.` | `ụfọdụ ndị agbata obibi na mpụga bụ jumbari bụ isi obodo burundi iji meri na-abịakarị ebe ahụ mana ndị gọọmenti anaghị achụ ụzọ ga esi gbochie ya gbaa mgba` | content largely correct; proper nouns/segmentation differ (`Bujumbura` → `jumbari`) |
+
+Other checks:
+- 25.8 s clip concatenating Yorùbá + Hausa + Igbo transcribed in **6.6 s**
+  (all three segments returned, language tag `yo`).
+- MP3 and MP4 uploads work via ffmpeg; `auto` language mode uses the LLM on the
+  transcript (the ASR tag alone mislabelled Hausa as `en`).
 
 Timing: first request ~10 s (model load ~7.5 s + decode ~2.2 s); repeat
-requests ~2 s after recognizer caching.
+requests ~2 s after recognizer caching. The LLM cleanup stage adds ~3–8 s.
 
 ## If you want to reproduce a number yourself
 

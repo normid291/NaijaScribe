@@ -21,26 +21,32 @@ Target pace: ~130 words/minute, so you have room for the demo itself.
 **On screen:** your terminal / app, one clip loaded.
 
 ### 0:35–1:20 — The live demo (the part that wins)
-1. Show the input clip (a short Yoruba/Pidgin voice note).
-2. Run: `python -m src.pipeline data/sample/sample_yo.wav --lang yo`
-3. Narrate what Tok234 produced (raw, messy) → then what the **agent** fixed
-   (punctuation, names, tone marks).
-4. Show the output: cleaned transcript, English translation, caption + hashtags,
-   and the 7-day calendar.
-> "The agent did the cleanup, translation and planning. I checked each step — and
-> here's where the model got the name wrong, which I caught and corrected."
-**On screen:** the `out/*.md` output.
+1. Open `http://127.0.0.1:5000` (`python app.py` running in a terminal tab).
+2. Click **Yorùbá sample** (one click — no microphone needed). The pipeline
+   stepper lights up while Tok234 + the agent run.
+3. Results scroll into view: play the clip, show the raw Tok234 transcript
+   (no punctuation/tone marks) → the **cleaned** transcript → English translation
+   → ready-to-post caption + hashtags → the 7-day posting plan.
+4. Optional (5 s): click **Pidgin sample** to show a second language, or point
+   at the model selector ("Mini runs offline; Large is one switch away").
+> "Tok234 transcribed this locally in about two seconds. The agent cleaned it,
+> translated it and wrote the caption and week plan. I checked each step — for
+> example it kept the name 'Sanocy' instead of 'Sanusi', so I show that honestly
+> instead of pretending it's perfect."
+**On screen:** the UI results (see `docs/assets/ui_results.jpg`).
 
 ### 1:20–1:40 — How I worked with the agent (they score this 25%)
-> "I directed the agent to build the transcription wrapper, then tested it on
-> real clips. It got matron/mama wrong and dropped tone marks, so I wrote the
-> correction rules myself. My build log has every prompt and fix."
+> "I directed the agent to build the wrapper, UI and cleanup stage, then tested
+> every claim. It got the river.ai model ID wrong (404), missed a dependency, and
+> Mini mis-tagged Hausa as English — I caught each one and we fixed it: model ID
+> corrected, script fixed, auto-detect moved to the LLM, and a cache cut repeat
+> requests from 10 s to 2 s. The build log has every prompt and fix."
 **On screen:** `docs/BUILD_LOG.md` scrolled briefly.
 
 ### 1:40–2:00 — The close
 > "It works offline, runs on a phone most Nigerians own, and the same pipeline
-> extends to Hausa, Igbo and Pidgin. The next step is Nupe, which no model covers
-> yet. NaijaScribe — Tok am your way."
+> covers Hausa, Igbo, Yorùbá and Pidgin. The next step is Nupe, which no model
+> covers yet. NaijaScribe — speak Nigerian, post in one take."
 **On screen:** title card + repo link.
 
 ---

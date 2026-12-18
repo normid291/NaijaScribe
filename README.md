@@ -15,6 +15,8 @@ is built on **Tok234**, a Nigerian speech model (Tala Labs, Dec 2026) that handl
 Pidgin, Hausa, Yoruba, Igbo and Nigerian English, code-switching and noisy phone calls,
 and runs **offline on a budget phone**. An LLM layer then repairs and formats the output.
 
+![NaijaScribe web UI](docs/assets/ui_full.jpg)
+
 ---
 
 ## ⚠️ Read this first
@@ -40,14 +42,20 @@ NaijaScribe/
 │   ├── transcribe.py    # wraps Tok234MiniLive/Tok234Live + mock fallback
 │   ├── cleanup.py       # LLM: repair text, translate, write captions + calendar
 │   └── pipeline.py      # CLI that ties it together:  python -m src.pipeline clip.wav
+├── app.py               # Flask web UI (demo surface)
+├── templates/index.html # the UI
 ├── scripts/
-│   └── fetch_models.sh  # download Tok234 from Hugging Face
-├── data/sample/         # test clips + pre-written transcripts (offline demo safety net)
+│   ├── fetch_models.sh  # download Tok234 from Hugging Face
+│   └── make_slides.py   # builds docs/NaijaScribe_slides.pptx + .pdf
+├── data/sample/         # public test clips + transcripts (offline demo safety net)
 ├── docs/
 │   ├── BUILD_LOG.md     # ← keep this during the hackathon. 25% of the score.
-│   ├── BENCHMARKS.md    # Whisper vs Tok234 table for your slides
+│   ├── BENCHMARKS.md    # Whisper vs Tok234 table + local measured results
 │   ├── DEMO_SCRIPT.md   # 2-minute final demo video script
-│   └── SLIDES.md        # outline of the 5-slide final submission
+│   ├── SLIDES.md        # 5-slide outline
+│   ├── SUBMISSION.md    # ready-to-paste title + description + checklist
+│   ├── NaijaScribe_slides.pdf  # final 5-slide deck
+│   └── assets/          # UI screenshots
 ├── .env.example         # copy to .env and add your API key
 └── requirements.txt
 ```
@@ -60,8 +68,20 @@ NaijaScribe/
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env          # then put your LLM API key in .env
-bash scripts/fetch_models.sh  # downloads Tok234 (run this BEFORE the hackathon)
+bash scripts/fetch_models.sh  # downloads Tok234 Mini (+ Large)
 ```
+
+**LLM settings:** any OpenAI-compatible endpoint works. For river.ai the exact
+model ID is `deepseek-ai/DeepSeek-V4.1-Flash-1214` (the bare name returns 404 —
+the provider prefix is required; check `/v1/models` if unsure):
+
+```bash
+LLM_BASE_URL=https://api.river.ai/v1
+LLM_MODEL=deepseek-ai/DeepSeek-V4.1-Flash-1214
+```
+
+Without a key, `cleanup_result` falls back to canned sample text; Tok234
+transcription still runs for real.
 
 **Do the setup tonight / before you leave.** The single biggest day-one risk is the
 model not loading on the lab machine or the network being bad. Prove it works locally
@@ -105,9 +125,11 @@ judges score under "Building with AI agents" (25%). Log it.
 
 - [ ] Working prototype / code link (make this repo **public** by then)
 - [ ] Demo video, **max 2 minutes** (see `docs/DEMO_SCRIPT.md`)
-- [ ] Up to **5 slides as a PDF** (see `docs/SLIDES.md`)
-- [ ] Title (≤80 chars) + description (≤600 chars) — reuse the application text
+- [x] 5 slides as a PDF → `docs/NaijaScribe_slides.pdf` (rebuild: `scripts/make_slides.py`)
+- [x] Title (66 chars) + description (428 chars) → `docs/SUBMISSION.md`
 - [ ] No personal data of others in code, video or slides (use sample/test data)
+
+Full paste-ready card: [`docs/SUBMISSION.md`](docs/SUBMISSION.md).
 
 ## Judging weights (build to these)
 

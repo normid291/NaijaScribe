@@ -16,7 +16,7 @@ import time
 import uuid
 from pathlib import Path
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, send_file
 
 from src import config
 from src.cleanup import cleanup_result
@@ -41,9 +41,9 @@ def _run(path: Path, lang: str, size: str) -> dict:
         return {"ok": False, "stage": "transcribe", "error": f"{type(e).__name__}: {e}"}
     asr_s = round(time.time() - t0, 2)
 
-    # "auto" -> use the model's language hint where we can map it
-    guess_map = {"pd": "pcm", "en": "en", "yo": "yo", "ha": "ha", "ig": "ig"}
-    use_lang = lang if lang in LANG_MAP else guess_map.get(lang_guess or "", "yo")
+    # "auto" -> let the LLM detect the language from the transcript; the ASR
+    # language tag is unreliable (e.g. Hausa is often tagged "en").
+    use_lang = lang if lang in LANG_MAP else "auto"
 
     llm_available = bool(config.LLM_API_KEY)
     t1 = time.time()
@@ -60,8 +60,16 @@ def _run(path: Path, lang: str, size: str) -> dict:
     llm_s = round(time.time() - t1, 2)
 
     out = res.to_dict()
+    resolved_lang = use_lang
+    if use_lang == "auto":
+        name_to_code = {
+            "yoruba": "yo", "hausa": "ha", "igbo": "ig",
+            "nigerian pidgin": "pcm", "pidgin": "pcm",
+            "nigerian english": "en", "english": "en",
+        }
+        resolved_lang = name_to_code.get((res.detected_language or "").strip().lower(), "auto")
     out.update({
-        "ok": True, "lang": use_lang, "lang_guess": lang_guess, "size": size,
+        "ok": True, "lang": resolved_lang, "lang_guess": lang_guess, "size": size,
         "asr_seconds": asr_s, "llm_seconds": llm_s,
         "llm_used": llm_available,
     })
@@ -115,6 +123,18 @@ def api_sample():
         lang = default_lang
     size = request.form.get("size", "mini")
     return jsonify(_run(sample, lang, size))
+
+
+@app.route("/api/sample_audio/<which>")
+def api_sample_audio(which: str):
+    """Serve a built-in sample clip so the browser player can preview it."""
+    if which not in SAMPLES:
+        return jsonify({"ok": False, "error": f"unknown sample {which!r}"}), 404
+    fname, _ = SAMPLES[which]
+    path = config.SAMPLE_DIR / fname
+    if not path.exists():
+        return jsonify({"ok": False, "error": f"{fname} not found"}), 404
+    return send_file(path, mimetype="audio/wav")
 
 
 if __name__ == "__main__":
