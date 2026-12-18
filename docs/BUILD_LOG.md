@@ -24,30 +24,65 @@ produced, and what you checked / fixed yourself.
 
 ## Entries
 
-### Fri 18 Dec — Setup
-- **Goal:** get Tok234 Mini transcribing a real clip on the laptop.
-- **Agent + tool used:**
-- **Prompt:**
-- **Output:**
-- **Checked:**
-- **Fixed myself:**
+### Fri 18 Dec — Setup: model wiring
+- **Goal:** get Tok234 Mini transcribing real speech on the laptop.
+- **Agent + tool used:** OpenCode (DeepSeek-V4.1-Flash-1214 on river.ai).
+- **Prompt (summary):** wire up Tok234 Mini, prove it loads and decodes.
+- **What it produced:** a wrapper around the Tala Labs reference classes
+  (`src/tok234_live.py` vendored, `src/transcribe.py` wraps
+  `Tok234MiniLive` / `Tok234Live`), correct filenames in `src/config.py`.
+- **What I checked / tested:**
+  - first hand-rolled sherpa-onnx setup was replaced with the model repo's own
+    reference `tok234_live.py` after finding it shipped in `models/code/`.
+  - `scripts/fetch_models.sh` initially called `huggingface-cli` (not
+    installed) — fixed to use `huggingface_hub` Python API and added it to
+    `requirements.txt`.
+  - smoke test on a synthetic tone returned empty text (no crash, no
+    parameter mismatch).
+- **What I fixed or decided myself:** defaulted to Mini (141 MB) after asking;
+  Mini's measured decode on 2 threads was 2.2 s vs 5.9 s on 4 threads.
+- **Time lost / gotchas:** ~20 min on the missing `huggingface-cli` and slow
+  model download.
 
-### Fri 18 Dec — Baseline reality check
-- **Goal:** prove the "Whisper can't do this" claim, with numbers.
-- **What I did:** ran Whisper large-v3 and Tok234 on the same clip; compared WER.
-- **Result:**
+### Fri 18 Dec — Real speech validation
+- **Goal:** prove the ASR works on real Nigerian-language speech.
+- **What I did:** fetched one public clip each from
+  `asr-nigerian-pidgin/nigerian-pidgin-1.0` (validation row 0) and
+  `thisniyi/yoruba-speech-project-v2` (train row 0) via the HF datasets-server
+  row API (avoids 150–470 MB parquet downloads).
+- **Result (Tok234 Mini, single clips):**
+  - Pidgin ref `sanusi reveal am for one interview with financial times`
+    → hyp `sanocy reveal am for one interview with financial times`
+    (1/9 word substitution = **11.1% WER**; the miss is a name).
+  - Yoruba ref `pàtàkì ni igba ọgbẹlẹ nígbàtí iṣẹ oko din kù`
+    → hyp `pàtàkì nígbà ọ̀gbẹlẹ̀ nígbà tí iṣẹ́ oko dínkù` — content words
+    all correct; differences are token spacing/merging (`ni igba`/`nígbà`,
+    `nígbàtí`/`nígbà tí`, `din kù`/`dínkù`) and tone marks.
+- **Checked:** on the same clip, model load was ~7.5 s and decode ~2.2 s; added
+  recognizer caching in `src/transcribe.py` → repeat requests ~2.0 s with
+  identical output.
 
-### Sat 19 Dec — LLM cleanup stage
-- **Goal:** turn raw lower-case transcript into punctuated, tone-marked captions.
-- **Prompt iterations:**
-- **Where it hallucinated / dropped tone marks:**
-- **Fixed by:**
+### Fri 18 Dec — Web UI + real LLM cleanup
+- **Goal:** demo surface (Flask) + real DeepSeek cleanup/translate/caption/plan.
+- **What it produced:** `app.py` + `templates/index.html` (upload, language,
+  Mini/Large, sample buttons); `/api/process` and `/api/sample`.
+- **What I checked / tested:**
+  - `GET /` 200; `/api/sample` for Pidgin and Yoruba returns real Tok234
+    transcripts plus real LLM output (`llm_used: true`).
+  - river.ai model ID needed the provider prefix:
+    `deepseek-ai/DeepSeek-V4.1-Flash-1214` (bare name returned 404;
+    verified via `/v1/models`).
+  - saw one transient DNS failure on a live call → added `max_retries=4`,
+    timeout 60 s to the OpenAI client.
+- **What the LLM got wrong:** kept `Sanocy` instead of `Sanusi` on the Pidgin
+  clip — it stayed conservative about guessing a proper noun even after the
+  prompt was tightened to allow context-clear name fixes. Left as-is rather
+  than risk hallucinating a name; noted for the demo.
+- **What I fixed or decided myself:** added Yoruba sample to the UI; kept Pidgin
+  as a second one-click sample.
 
-### Sat 19 Dec — Demo + submission
-- **Goal:**
-- **What the agent did:**
-- **What broke on stage / just before:**
-- **How I recovered:**
+### Sat 19 Dec — Baseline reality check / demo + submission
+- **Goal:** fill in after the Whisper comparison and final demo.
 
 ---
 

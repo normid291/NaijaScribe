@@ -28,6 +28,8 @@ often misspells names, numbers and tone marks.
 
 Do not invent content. Only fix what is clearly an error of transcription.
 If you are unsure of a word, keep it as close to the original as possible.
+Correct a mangled proper noun (a public figure, place or brand) when the
+surrounding context makes the intended word clear.
 Preserve code-switching: if the speaker mixes English and another language,
 keep the mix — do not translate the English part."""
 
@@ -86,7 +88,13 @@ def _client():
             "LLM_API_KEY is not set. Copy .env.example to .env and add your key, "
             "or run with --mock."
         )
-    return OpenAI(api_key=config.LLM_API_KEY, base_url=config.LLM_BASE_URL)
+    # Retry transient connection errors (hackathon Wi-Fi can drop DNS).
+    return OpenAI(
+        api_key=config.LLM_API_KEY,
+        base_url=config.LLM_BASE_URL,
+        max_retries=4,
+        timeout=60.0,
+    )
 
 
 def _mock(raw: str, lang: str) -> Result:

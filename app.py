@@ -94,13 +94,25 @@ def api_process():
     return jsonify(result)
 
 
+SAMPLES = {
+    "pcm": ("sample_pcm.wav", "pcm"),
+    "yo": ("sample_yo.wav", "yo"),
+}
+
+
 @app.route("/api/sample", methods=["POST"])
 def api_sample():
-    """Process the built-in Pidgin sample (demo safety net, no upload needed)."""
-    sample = config.SAMPLE_DIR / "sample_pcm.wav"
+    """Process a built-in sample (demo safety net, no upload needed)."""
+    which = request.form.get("which", "pcm")
+    if which not in SAMPLES:
+        return jsonify({"ok": False, "error": f"unknown sample {which!r}"}), 400
+    fname, default_lang = SAMPLES[which]
+    sample = config.SAMPLE_DIR / fname
     if not sample.exists():
-        return jsonify({"ok": False, "error": "sample_pcm.wav not found"}), 404
-    lang = request.form.get("lang", "pcm")
+        return jsonify({"ok": False, "error": f"{fname} not found"}), 404
+    lang = request.form.get("lang", default_lang)
+    if lang == "auto":
+        lang = default_lang
     size = request.form.get("size", "mini")
     return jsonify(_run(sample, lang, size))
 

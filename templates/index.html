@@ -69,7 +69,8 @@
     </div>
     <div class="actions">
       <button class="primary" id="go">Transcribe</button>
-      <button class="ghost" id="sample">Try the sample clip</button>
+      <button class="ghost sample" data-which="yo">Try the Yorùbá sample</button>
+      <button class="ghost sample" data-which="pcm">Try the Pidgin sample</button>
     </div>
     <div class="status" id="status"></div>
     {% if not llm_available %}<p class="muted" id="llmnote">No LLM key set — cleanup will use the built-in sample text. Tok234 transcription still runs for real.</p>{% endif %}
@@ -98,7 +99,8 @@ const state = { busy: false };
 
 function setBusy(on, msg) {
   state.busy = on;
-  $('go').disabled = on; $('sample').disabled = on;
+  $('go').disabled = on;
+  document.querySelectorAll('.sample').forEach(b => b.disabled = on);
   $('status').textContent = msg || '';
 }
 
@@ -138,13 +140,17 @@ $('go').onclick = () => {
   post('/api/process', fd);
 };
 
-$('sample').onclick = () => {
-  const fd = new FormData();
-  fd.append('lang', $('lang').value === 'auto' ? 'pcm' : $('lang').value);
-  fd.append('size', $('size').value);
-  setBusy(true, 'Transcribing the sample clip…');
-  post('/api/sample', fd);
-};
+document.querySelectorAll('.sample').forEach(btn => {
+  btn.onclick = () => {
+    const which = btn.dataset.which;
+    const fd = new FormData();
+    fd.append('which', which);
+    fd.append('lang', $('lang').value === 'auto' ? which : $('lang').value);
+    fd.append('size', $('size').value);
+    setBusy(true, which === 'yo' ? 'Transcribing the Yorùbá sample…' : 'Transcribing the Pidgin sample…');
+    post('/api/sample', fd);
+  };
+});
 </script>
 </body>
 </html>

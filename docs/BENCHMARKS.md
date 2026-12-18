@@ -47,6 +47,19 @@ the real, reliable win is on **noisy calls** and in **Pidgin**.
 - And on the languages it *does* claim, its WER is **~89% (clean)** and **~122%
   (noisy)** — i.e. unusable.
 
+## Local reproduction (Tok234 Mini, one clip per language)
+
+Measured on this machine (2 threads, cached recognizer), using public clips in
+`data/sample/`. Single clips — directional only, not statistically meaningful.
+
+| Clip | Reference | Tok234 Mini | Notes |
+|---|---|---|---|
+| Pidgin (`sample_pcm.wav`, 4.1 s) | `sanusi reveal am for one interview with financial times` | `sanocy reveal am for one interview with financial times` | 1/9 word substitution = **11.1% WER** (a name) |
+| Yoruba (`sample_yo.wav`, ~8 s) | `pàtàkì ni igba ọgbẹlẹ nígbàtí iṣẹ oko din kù` | `pàtàkì nígbà ọ̀gbẹlẹ̀ nígbà tí iṣẹ́ oko dínkù` | content words all correct; token spacing/merging and tone marks differ (raw normalized token WER 66.7%) |
+
+Timing: first request ~10 s (model load ~7.5 s + decode ~2.2 s); repeat
+requests ~2 s after recognizer caching.
+
 ## If you want to reproduce a number yourself
 
 Run both on the same clip and compare against your ground-truth transcript:
