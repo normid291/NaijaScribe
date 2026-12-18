@@ -158,6 +158,33 @@ produced, and what you checked / fixed yourself.
   (`ai 2`, `ẹ̀ka lọ`) are cleaned only partially — the LLM does not invent
   missing context. Honest limitation, not hidden.
 
+### Fri 18 Dec — Brief gap check: platform captions, bidirectional translation, Nupe
+- **Trigger:** review against the track brief ("transcribes, translates (Yoruba ⇄
+  English, Hausa, Nupe), writes platform-specific captions/hashtags, drafts a
+  week's posting schedule"). The first build only had one generic caption and
+  source → English translation, with no Nupe at all.
+- **What changed (agent-built, then verified):**
+  - `src/cleanup.py` prompt/JSON schema now returns `captions` for **TikTok,
+    Instagram, YouTube Shorts, X, WhatsApp Status** (caption + hashtags each).
+  - Added `target_lang` (`en|yo|ha|ig|pcm|nupe`) through CLI, API and UI, so
+    translation works local → English and English → Yorùbá/Hausa/Igbo/Pidgin/Nupe.
+  - 7-day calendar entries now include `platform` and `format` per day.
+  - Updated mock fallback, CLI markdown/JSON output, Flask routes, and UI
+    (translate-into selector, translation card, per-platform caption cards with
+    copy buttons, platform-aware calendar).
+- **Verified:**
+  - Live API Yorùbá sample → 5 platform captions + 7-day plan with platforms;
+    `target_lang=nupe` returns a Nupe translation field.
+  - English transcript → Yorùbá, Hausa and Nupe translations via the LLM; all 5
+    platform captions and 7 calendar days returned.
+  - CLI `--mock --target-lang yo` and `--target-lang` flags work; `py_compile`
+    clean; server returns `id="targetLang"` and `id="platforms"` in the HTML.
+- **Honest caveats:** **Nupe has no ASR** (Tok234 doesn't cover it) and the Nupe
+  text output is experimental, unverified by a native speaker and visibly rough.
+  English → local translation was tested on a text transcript, not through an
+  English audio clip (no English sample clip was recorded). Browser UI JS not
+  re-clicked after the change (browser tab timed out); API + HTML checked.
+
 ### Sat 19 Dec — Demo + submission
 - **Goal:** record the ≤2 min demo video and submit.
 - **To fill:** what broke on stage / just before, and how I recovered.

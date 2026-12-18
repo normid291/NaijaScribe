@@ -20,8 +20,24 @@ from .transcribe import transcribe
 
 
 def _to_markdown(res, source: str, lang: str) -> str:
-    cal = "\n".join(f"- **{d['day']}** — {d['post']}" for d in res.calendar)
+    cal = "\n".join(
+        f"- **{d.get('day', '')}** ({d.get('platform', '')}, {d.get('format', '')}) — {d.get('post', '')}"
+        for d in res.calendar
+    )
     tags = " ".join(res.hashtags)
+    platforms = []
+    for key, p in (res.platforms or {}).items():
+        from .cleanup import PLATFORM_LABELS
+        platforms.append(
+            f"### {PLATFORM_LABELS.get(key, key)}\n{p.get('caption', '')}\n\n"
+            f"{' '.join(p.get('hashtags') or [])}"
+        )
+    platform_md = "\n\n".join(platforms) if platforms else "_No platform captions._"
+    translation_line = (
+        f"## Translation ({res.translation_language})\n{res.translation}"
+        if res.translation and res.translation_language.lower() != "english"
+        else ""
+    )
     return f"""# NaijaScribe output — {Path(source).name}
 
 **Source language:** {config.LANGUAGE_NAMES.get(lang, lang)}
@@ -36,7 +52,12 @@ def _to_markdown(res, source: str, lang: str) -> str:
 ## English translation
 {res.english}
 
-## Caption
+{translation_line}
+
+## Platform captions + hashtags
+{platform_md}
+
+## Main caption
 {res.caption}
 
 ## Hashtags
@@ -52,6 +73,9 @@ def main() -> None:
     ap.add_argument("audio", help="path to an audio or video file")
     ap.add_argument("--lang", default="yo", help="source language code: yo|ha|ig|pcm|en-ng")
     ap.add_argument("--size", default="mini", choices=["mini", "large"], help="Tok234 edition")
+    ap.add_argument("--target-lang", default="en",
+                    choices=["en", "yo", "ha", "ig", "pcm", "nupe"],
+                    help="translation target (nupe is LLM text-only/experimental)")
     ap.add_argument("--mock", action="store_true",
                     help="skip models + network; use canned data (demo safety net)")
     ap.add_argument("--out", default=None, help="output dir (default: out/)")
@@ -61,7 +85,7 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     raw, lang_guess = transcribe(args.audio, size=args.size, mock=args.mock)
-    res = cleanup_result(raw, lang=args.lang, mock=args.mock)
+    res = cleanup_result(raw, lang=args.lang, mock=args.mock, target_lang=args.target_lang)
     if not res.detected_language and lang_guess:
         res.detected_language = config.LANGUAGE_NAMES.get(lang_guess, lang_guess)
 
@@ -76,6 +100,10 @@ def main() -> None:
     print(f"✅ wrote {out_dir / (stem + '.json')} and .md")
     print("\n--- cleaned ---\n" + res.cleaned)
     print("\n--- english ---\n" + res.english)
+    if res.translation and res.translation_language.lower() != "english":
+        print(f"\n--- {res.translation_language} ---\n" + res.translation)
+    for key, p in (res.platforms or {}).items():
+        print(f"\n--- {key} caption ---\n{p.get('caption', '')}")
 
 
 if __name__ == "__main__":

@@ -46,3 +46,14 @@ LANGUAGE_NAMES = {
     "en": "Nigerian English",
     "en-ng": "Nigerian English",
 }
+
+# Translation targets for the LLM stage. "nupe" is text-only/experimental:
+# Tok234 has no Nupe ASR, so Nupe is reachable only via LLM translation.
+TRANSLATION_TARGETS = {
+    "en": "English",
+    "yo": "Yoruba",
+    "ha": "Hausa",
+    "ig": "Igbo",
+    "pcm": "Nigerian Pidgin",
+    "nupe": "Nupe",
+}

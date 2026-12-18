@@ -6,8 +6,9 @@ Built for the **Kwara AI Summit 2.0 AI Hackathon** (18–19 Dec 2026, Ilorin Inn
 Track: **Create: AI for the Creative Economy**.
 
 > Drop in a short video or voice note → get accurate local-language captions and
-> subtitles, an English translation, platform-ready captions + hashtags, and a
-> week's posting plan.
+> subtitles, an English or target-language translation (Yorùbá/Hausa/Igbo/Pidgin;
+> experimental text-only Nupe), platform-specific captions + hashtags (TikTok,
+> Instagram, YouTube Shorts, X, WhatsApp Status), and a 7-day posting plan.
 
 The insight: mainstream tools ignore our languages. Whisper supports **no Igbo or
 Nupe**, and scores ~90–120% word-error on Yoruba and Hausa — i.e. useless. NaijaScribe
@@ -99,8 +100,10 @@ python -m src.pipeline data/sample/sample_pcm.wav --lang pcm --size large
 python -m src.pipeline data/sample/sample_pcm.wav --lang pcm --mock   # no models/network
 ```
 
-Outputs land in `out/`: cleaned transcript, English translation, caption + hashtags,
-and `content-calendar.json`.
+Outputs land in `out/`: cleaned transcript, English translation, optional target
+translation (`--target-lang en|yo|ha|ig|pcm|nupe`), platform-specific captions +
+hashtags (TikTok, Instagram, YouTube, X, WhatsApp), and a 7-day platform-aware
+posting plan.
 
 ---
 
@@ -112,8 +115,9 @@ audio/video ──ffmpeg──► 16 kHz mono ──► Tok234 ──► raw tex
                                                       ▼
                              LLM cleanup stage (the agent)  ──►  punctuated, cased,
                              fixes names/numbers/tone marks,      tone-marked captions
-                             translates to English, writes
-                             captions + hashtags + calendar
+                             translates EN ⇄ local + target,      5 platform captions
+                             writes per-platform captions +       + hashtags, 7-day
+                             hashtags + 7-day calendar            platform plan
 ```
 
 The **LLM cleanup stage is where the AI agent visibly does the work** — that's what
@@ -130,10 +134,18 @@ judges score under "Building with AI agents" (25%). Log it.
   format), MP4 and MOV. The test videos were **synthetic colour frames with the
   sample audio muxed in**, not phone-recorded videos.
 - Real river.ai LLM cleanup on all four languages; auto-detect via the LLM.
+- **Platform-specific captions + hashtags** returned for TikTok, Instagram,
+  YouTube Shorts, X and WhatsApp Status, and a 7-day plan with platform + format
+  per day (verified via the live API).
+- **Translation directions:** local → English (all four languages) and
+  English → Yorùbá / Hausa / Igbo / Pidgin / Nupe (text translation via the LLM;
+  tested on an English transcript). **Nupe is experimental and text-only**: there
+  is no Nupe ASR, and the Nupe output has not been checked by a native speaker —
+  do not treat it as production-quality.
 - One **real, non-dataset user recording** (15.2 s Yorùbá/English FLAC): it
   exposed a FLAC unknown-length-header bug in `soundfile`, fixed by falling back
   to ffmpeg decode; after the fix the raw transcript, LLM cleanup, translation,
-  caption and 7-day plan all came out correctly.
+  platform captions and 7-day plan all came out correctly.
 - Failure paths (corrupt audio, missing Large weights, LLM unreachable),
   concurrent requests, CLI `--mock`, and the browser UI.
 
@@ -150,7 +162,7 @@ judges score under "Building with AI agents" (25%). Log it.
 - [ ] Working prototype / code link (make this repo **public** by then)
 - [ ] Demo video, **max 2 minutes** (see `docs/DEMO_SCRIPT.md`)
 - [x] 5 slides as a PDF → `docs/NaijaScribe_slides.pdf` (rebuild: `scripts/make_slides.py`)
-- [x] Title (66 chars) + description (428 chars) → `docs/SUBMISSION.md`
+- [x] Title (66 chars) + description (≤600 chars) → `docs/SUBMISSION.md`
 - [ ] No personal data of others in code, video or slides (use sample/test data)
 
 Full paste-ready card: [`docs/SUBMISSION.md`](docs/SUBMISSION.md).

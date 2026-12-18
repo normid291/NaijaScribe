@@ -150,8 +150,9 @@ def build():
          "Yorùbá  ·  Hausa  ·  Igbo  ·  Nigerian Pidgin",
          size=13, color=LIME, bold=True)
     notes(s, "Hook: Most speech AI doesn't understand Nigeria. NaijaScribe turns a voice note "
-             "in a Nigerian language into clean captions, an English translation, hashtags and "
-             "a 7-day posting plan — using an offline Nigerian speech model plus an AI agent.")
+             "in a Nigerian language into clean captions, an English or target-language "
+             "translation, platform-specific captions for TikTok/Instagram/YouTube/X/WhatsApp, "
+             "and a 7-day posting plan — using an offline Nigerian speech model plus an AI agent.")
 
     # ------------------------------------------------------------------ 2
     s = prs.slides.add_slide(blank)
@@ -193,8 +194,8 @@ def build():
     steps = [
         ("1", "Voice note / short video", "Yorùbá, Hausa, Igbo or Pidgin"),
         ("2", "Tok234 offline ASR", "Tala Labs' Nigerian model · Mini 141 MB"),
-        ("3", "Agent: repair + translate", "DeepSeek-V4.1-Flash via river.ai"),
-        ("4", "Caption + hashtags + plan", "Cleaned text, English, 7-day calendar"),
+        ("3", "Agent: repair + translate", "EN ⇄ local, target picker, DeepSeek via river.ai"),
+        ("4", "Platform captions + plan", "TikTok/IG/YouTube/X/WhatsApp + 7-day schedule"),
     ]
     y = 2.3
     for num, title_, sub in steps:
@@ -239,8 +240,10 @@ def build():
         tmp.unlink(missing_ok=True)
     footer(s, 3)
     notes(s, "Live Flask UI: upload or one-click samples, audio playback, raw Tok234 transcript, "
-             "cleaned transcript, English translation, caption + hashtags, 7-day posting plan. "
-             "Tok234 runs locally; only the cleanup text goes to the LLM.")
+             "cleaned transcript, English translation + selected target language, five "
+             "platform-specific captions + hashtags, and a 7-day platform-aware posting plan. "
+             "Tok234 runs locally; only the cleanup text goes to the LLM. Nupe is text "
+             "translation only, experimental and not native-speaker verified.")
 
     # ------------------------------------------------------------------ 4
     s = prs.slides.add_slide(blank)
@@ -293,7 +296,7 @@ def build():
     box(s, 8.82, 5.55, 3.9, 1.25, fill=PAPER, line=LINE, radius=0.08)
     text(s, 9.04, 5.68, 3.5, 0.3, "Scope today", size=10.5, color=MUTED, bold=True)
     text(s, 9.04, 5.97, 3.55, 0.8,
-         "Pidgin · Hausa · Yorùbá · Igbo.\nNupe is next — no open model covers it yet.",
+         "ASR: Pidgin · Hausa · Yorùbá · Igbo.\nNupe: experimental LLM translation only (no ASR yet).",
          size=10.5, color=INK, spacing=1.08, bold=False)
     footer(s, 4)
     notes(s, "Vendor-reported numbers from Tala Labs' 299-clip comparison set (we re-scored their "

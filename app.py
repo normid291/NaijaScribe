@@ -32,7 +32,7 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 LANG_MAP = {"yo": "yo", "ha": "ha", "ig": "ig", "pcm": "pcm", "en": "en"}
 
 
-def _run(path: Path, lang: str, size: str) -> dict:
+def _run(path: Path, lang: str, size: str, target_lang: str = "en") -> dict:
     """Transcribe + cleanup one file. Never raises; returns JSON-safe dict."""
     t0 = time.time()
     try:
@@ -44,17 +44,19 @@ def _run(path: Path, lang: str, size: str) -> dict:
     # "auto" -> let the LLM detect the language from the transcript; the ASR
     # language tag is unreliable (e.g. Hausa is often tagged "en").
     use_lang = lang if lang in LANG_MAP else "auto"
+    use_target = target_lang if target_lang in config.TRANSLATION_TARGETS else "en"
 
     llm_available = bool(config.LLM_API_KEY)
     t1 = time.time()
     try:
-        res = cleanup_result(raw, lang=use_lang)
+        res = cleanup_result(raw, lang=use_lang, target_lang=use_target)
     except Exception as e:  # LLM call failed -> still show the raw transcript
         return {
             "ok": True, "raw": raw, "lang": use_lang, "lang_guess": lang_guess,
             "size": size, "asr_seconds": asr_s, "llm_seconds": 0,
             "cleaned": raw, "detected_language": use_lang,
-            "english": "", "caption": "", "hashtags": [], "calendar": [],
+            "english": "", "translation": "", "translation_language": "",
+            "caption": "", "hashtags": [], "platforms": {}, "calendar": [],
             "llm_used": False, "llm_error": f"{type(e).__name__}: {e}",
         }
     llm_s = round(time.time() - t1, 2)
@@ -70,6 +72,7 @@ def _run(path: Path, lang: str, size: str) -> dict:
         resolved_lang = name_to_code.get((res.detected_language or "").strip().lower(), "auto")
     out.update({
         "ok": True, "lang": resolved_lang, "lang_guess": lang_guess, "size": size,
+        "target_lang": use_target,
         "asr_seconds": asr_s, "llm_seconds": llm_s,
         "llm_used": llm_available,
     })
@@ -88,12 +91,13 @@ def api_process():
         return jsonify({"ok": False, "error": "No file uploaded."}), 400
     lang = request.form.get("lang", "auto")
     size = request.form.get("size", "mini")
+    target_lang = request.form.get("target_lang", "en")
 
     suffix = Path(f.filename).suffix.lower() or ".wav"
     dest = UPLOAD_DIR / f"{uuid.uuid4().hex}{suffix}"
     f.save(dest)
     try:
-        result = _run(dest, lang, size)
+        result = _run(dest, lang, size, target_lang)
     finally:
         try:
             dest.unlink()
@@ -122,7 +126,8 @@ def api_sample():
     if lang == "auto":
         lang = default_lang
     size = request.form.get("size", "mini")
-    return jsonify(_run(sample, lang, size))
+    target_lang = request.form.get("target_lang", "en")
+    return jsonify(_run(sample, lang, size, target_lang))
 
 
 @app.route("/api/sample_audio/<which>")
