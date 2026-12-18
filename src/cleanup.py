@@ -49,6 +49,13 @@ Return ONLY valid JSON with this exact shape:
   "english": "<a faithful English translation (if the source is English, the cleaned English text)>",
   "translation": "<faithful translation into {target_language}; if {target_language} is English this is the same as 'english'>",
   "translation_language": "{target_language}",
+  "translations": {{
+    "en": "<faithful English translation>",
+    "ha": "<faithful Hausa translation>",
+    "yo": "<faithful Yoruba translation>",
+    "ig": "<faithful Igbo translation>",
+    "pcm": "<faithful Nigerian Pidgin translation>"
+  }},
   "caption": "<a 1-2 sentence social-media caption in the same language as the transcript, emoji optional>",
   "hashtags": ["<#tag1>", "<#tag2>", "<#tag3>"],
   "captions": {{
@@ -95,6 +102,7 @@ class Result:
     english: str = ""
     translation: str = ""
     translation_language: str = "English"
+    translations: dict = field(default_factory=dict)
     caption: str = ""
     hashtags: list[str] = field(default_factory=list)
     platforms: dict = field(default_factory=dict)
@@ -108,6 +116,7 @@ class Result:
             "english": self.english,
             "translation": self.translation,
             "translation_language": self.translation_language,
+            "translations": self.translations,
             "caption": self.caption,
             "hashtags": self.hashtags,
             "platforms": self.platforms,
@@ -175,6 +184,16 @@ def _mock(raw: str, lang: str, target_lang: str = "en") -> Result:
         {"day": "Sun", "platform": "Instagram", "format": "story",
          "post": "Recap + next week's teaser"},
     ]
+    translations = {
+        "en": en,
+        "ha": f"[mock Hausa translation] {en}",
+        "yo": f"[mock Yoruba translation] {en}",
+        "ig": f"[mock Igbo translation] {en}",
+        "pcm": "Abeg, remind me make I call Mama by six o'clock. "
+               "We go do the market run tomorrow morning.",
+    }
+    if target_lang != "en":
+        translations[target_lang] = f"[mock {target_name} translation] {en}"
     return Result(
         raw=raw,
         cleaned="Abeg, remind me make I call Mama by six o'clock. "
@@ -184,6 +203,7 @@ def _mock(raw: str, lang: str, target_lang: str = "en") -> Result:
         translation=(en if target_lang == "en"
                      else f"[mock {target_name} translation] {en}"),
         translation_language=target_name,
+        translations=translations,
         caption=platforms["instagram"]["caption"],
         hashtags=platforms["instagram"]["hashtags"],
         platforms=platforms,
@@ -238,6 +258,14 @@ def cleanup_result(raw: str, lang: str = "yo", mock: bool = False,
     translation = data.get("translation", "") or (
         english if target_lang == "en" else ""
     )
+    raw_translations = data.get("translations") or {}
+    translations = {}
+    if isinstance(raw_translations, dict):
+        translations = {str(k): str(v).strip() for k, v in raw_translations.items() if v}
+    if english:
+        translations.setdefault("en", english)
+    if translation:
+        translations[target_lang] = translation
     return Result(
         raw=raw,
         cleaned=data.get("cleaned", ""),
@@ -245,6 +273,7 @@ def cleanup_result(raw: str, lang: str = "yo", mock: bool = False,
         english=english,
         translation=translation,
         translation_language=data.get("translation_language", target_name),
+        translations=translations,
         caption=data.get("caption", "") or platforms.get("instagram", {}).get("caption", ""),
         hashtags=data.get("hashtags", []) or platforms.get("instagram", {}).get("hashtags", []),
         platforms=platforms,

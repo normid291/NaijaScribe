@@ -56,7 +56,7 @@ def _run(path: Path, lang: str, size: str, target_lang: str = "en") -> dict:
             "size": size, "asr_seconds": asr_s, "llm_seconds": 0,
             "cleaned": raw, "detected_language": use_lang,
             "english": "", "translation": "", "translation_language": "",
-            "caption": "", "hashtags": [], "platforms": {}, "calendar": [],
+            "translations": {}, "caption": "", "hashtags": [], "platforms": {}, "calendar": [],
             "llm_used": False, "llm_error": f"{type(e).__name__}: {e}",
         }
     llm_s = round(time.time() - t1, 2)
