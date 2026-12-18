@@ -33,25 +33,40 @@ from .tok234_live import Tok234Live, Tok234MiniLive
 # ---------------------------------------------------------------------------
 # audio loading
 # ---------------------------------------------------------------------------
-def _load_audio_16k_mono(path: str):
-    """Return float32 mono audio at 16 kHz. Uses soundfile for wav/flac and
-    ffmpeg for everything else (mp4, mp3, m4a voice notes, ...)."""
-    import numpy as np
+def _ffmpeg_decode(p: Path):
+    """Decode any audio/video file to float32 mono 16 kHz WAV via ffmpeg."""
     import soundfile as sf
 
-    p = Path(path)
-    if p.suffix.lower() in {".wav", ".flac"}:
-        audio, sr = sf.read(str(p), dtype="float32", always_2d=True)
-        audio = audio.mean(axis=1)
-    else:
-        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
-            tmp_path = tmp.name
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+        tmp_path = tmp.name
+    try:
         subprocess.run(
             ["ffmpeg", "-y", "-i", str(p), "-ac", "1", "-ar", "16000", tmp_path],
             check=True, capture_output=True,
         )
         audio, sr = sf.read(tmp_path, dtype="float32", always_2d=True)
-        audio = audio.mean(axis=1)
+        return audio.mean(axis=1), sr
+    finally:
+        Path(tmp_path).unlink(missing_ok=True)
+
+
+def _load_audio_16k_mono(path: str):
+    """Return float32 mono audio at 16 kHz. Uses soundfile for standard
+    wav/flac and ffmpeg for everything else — or as a fallback when soundfile
+    can't read the file (e.g. FLAC with an unknown-length header)."""
+    import numpy as np
+    import soundfile as sf
+
+    p = Path(path)
+    audio = sr = None
+    if p.suffix.lower() in {".wav", ".flac"}:
+        try:
+            audio, sr = sf.read(str(p), dtype="float32", always_2d=True)
+            audio = audio.mean(axis=1)
+        except Exception:
+            audio = sr = None
+    if audio is None:
+        audio, sr = _ffmpeg_decode(p)
 
     if sr != config.SAMPLE_RATE:
         target = config.SAMPLE_RATE

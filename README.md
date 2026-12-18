@@ -126,17 +126,22 @@ judges score under "Building with AI agents" (25%). Log it.
 **Tested:**
 - Public **read-speech dataset clips** in Yorùbá, Pidgin, Hausa and Igbo
   (`data/sample/`, sources listed in `data/sample/README.md`).
-- Formats via ffmpeg: WAV, MP3, M4A (AAC), OGG (Opus — WhatsApp voice-note
+- Formats via ffmpeg: WAV, FLAC, MP3, M4A (AAC), OGG (Opus — WhatsApp voice-note
   format), MP4 and MOV. The test videos were **synthetic colour frames with the
   sample audio muxed in**, not phone-recorded videos.
 - Real river.ai LLM cleanup on all four languages; auto-detect via the LLM.
+- One **real, non-dataset user recording** (15.2 s Yorùbá/English FLAC): it
+  exposed a FLAC unknown-length-header bug in `soundfile`, fixed by falling back
+  to ffmpeg decode; after the fix the raw transcript, LLM cleanup, translation,
+  caption and 7-day plan all came out correctly.
 - Failure paths (corrupt audio, missing Large weights, LLM unreachable),
   concurrent requests, CLI `--mock`, and the browser UI.
 
 **Not tested yet:**
-- A **real spontaneous phone voice note** (recorded on WhatsApp/phone) or a
-  real phone-camera video. The format paths are covered by transcodes, but
-  record one real voice note before the stage demo — it's the strongest proof.
+- A **real phone-camera video** (video uploads were synthetic colour frames
+  with sample audio; the ffmpeg format path is covered) and a live WhatsApp
+  voice note recorded and uploaded from a phone. The format paths are covered
+  by transcodes, but record one before the stage demo if you can.
 
 ---
 

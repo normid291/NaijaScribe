@@ -101,7 +101,7 @@ produced, and what you checked / fixed yourself.
   mistakes remain (`Sanocy`↔`Sanusi`, `Bujumbura`→`jumbari`) — noted honestly,
   not hard-coded.
 - **Artifacts:** `docs/NaijaScribe_slides.pdf` (5 slides, built by
-  `scripts/make_slides.py`), `docs/SUBMISSION.md` (title 66 / description 428
+  `scripts/make_slides.py`), `docs/SUBMISSION.md` (title 66 / description 425
   chars), UI screenshots in `docs/assets/`.
 
 ### Fri 18 Dec — Full QA pass (no-issues check)
@@ -132,6 +132,31 @@ produced, and what you checked / fixed yourself.
     tracked files.
 - **Online:** `gh repo view` confirms `normid291/NaijaScribe` (private, branch
   `master`), slides PDF present on GitHub; README + all links track.
+
+### Fri 18 Dec — Real user recording (FLAC bug found & fixed)
+- **Goal:** run a real, non-dataset recording through the full pipeline.
+- **Input:** the user's own recording, `/home/normid/Music/Recording 2.flac`
+  (15.15 s, 44.1 kHz stereo FLAC, Yorùbá with English code-switching; header
+  reports unknown length). This is a real user recording, not a dataset clip.
+  It is **not committed** to the repo (not ours to publish).
+- **What broke:** `soundfile.read` raised `ValueError: array is too big` /
+  `LibsndfileError` because the FLAC header has no length; `ffprobe` also shows
+  `duration=N/A`. So the real-world case the dataset clips didn't cover broke
+  the loader.
+- **Fix (`src/transcribe.py`):** `_load_audio_16k_mono` now tries soundfile for
+  `.wav`/`.flac`, and on any failure falls back to `_ffmpeg_decode()` (ffmpeg →
+  mono 16 kHz WAV), which decodes this file correctly. Temp file now cleaned up.
+- **Verified after fix:**
+  - Raw Tok234 Mini transcript (5.1–5.9 s): `ẹ̀ka lọ níbí yìí nǹkan tí a fẹ́ ṣe ni
+    pé a fẹ́ bí ó di ai 2 tó wọ́n máa ṣe àwọn caption nǹkan tá a ń wò ká máa gbé
+    jáde fún wa kó ta fi ń ṣe nìyẹn` (language guess `yo`).
+  - river.ai LLM (6.2–6.6 s): auto-detected **Yorùbá**, cleaned the text, wrote
+    English translation, caption, hashtags and a 7-day plan.
+  - Live `/api/process` upload of the real file: `ok: true`, `lang: yo`, ASR
+    5.09 s, LLM 6.58 s, 7 calendar days, no server errors.
+- **What it still showed:** a couple of disfluencies/code-switch fragments
+  (`ai 2`, `ẹ̀ka lọ`) are cleaned only partially — the LLM does not invent
+  missing context. Honest limitation, not hidden.
 
 ### Sat 19 Dec — Demo + submission
 - **Goal:** record the ≤2 min demo video and submit.
