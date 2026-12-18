@@ -191,6 +191,29 @@ produced, and what you checked / fixed yourself.
   English → local translation was tested on a text transcript, not through an
   English audio clip (no English sample clip was recorded).
 
+### Fri 18 Dec — Tok234 Large model download + integration
+- **What happened:** user asked to download the Large 8-bit ONNX model
+  (`Ray-Tala/Tok234`, `tok234-int8/*`, 880 MB on disk / 922 MB nominal). After
+  the download finished, the first Large run crashed with
+  `AttributeError: 'Tok234Live' object has no attribute 'chunk'`.
+- **What broke:** `_large_instance()` builds the reference `Tok234Live` object
+  via `object.__new__` to reuse a cached recognizer, but copied only the
+  recognizer and phrase fields — not `chunk`, `left`, `right`, which the
+  reference `__init__` computes from its window defaults (4 s / 2 s / 1 s).
+  This path had never been exercised because the weights weren't downloaded.
+- **Fix:** compute `chunk`, `left`, `right` in `_large_instance()` with the same
+  formula/defaults as `Tok234Live.__init__`.
+- **Verified after fix (Mini untouched):**
+  - CLI `transcribe(..., size="large")`: Yoruba sample 15.2 s cold / 8.5 s warm;
+    Pidgin sample 2.5 s; language tags `yo` / `pd`.
+  - Live API `size=large` Pidgin sample: `ok:true`, ASR 9.0 s, raw
+    `sanusi reveal am for one interview wit financial times` — **fixes the
+    `Sanocy`/`Sanusi` miss** seen with Mini; LLM cleaned `Sanusi` and
+    `Financial Times`; 5 platform captions + 7-day plan.
+  - Live API real FLAC with `size=large`: `ok:true`, detected Yoruba, ASR 22.6 s
+    (first run), LLM 6.8 s, full content kit returned.
+  - Server log clean; Mini default still working.
+
 ### Sat 19 Dec — Demo + submission
 - **Goal:** record the ≤2 min demo video and submit.
 - **To fill:** what broke on stage / just before, and how I recovered.

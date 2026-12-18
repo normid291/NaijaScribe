@@ -21,6 +21,7 @@ If the model files are missing the error is explicit, so you can fall back to
 
 from __future__ import annotations
 
+import math
 import subprocess
 import tempfile
 import threading
@@ -127,6 +128,11 @@ def _large_instance(model_dir: Path, num_threads: int, beam: int) -> Tok234Live:
         _REC_CACHE[key] = rec
     t = object.__new__(Tok234Live)
     t.rec = rec
+    # Match Tok234Live.__init__ defaults (chunk_s=4.0, left_s=2.0, right_s=1.0).
+    t.chunk, t.left, t.right = (
+        math.ceil(round(s * config.SAMPLE_RATE / t.HOP, 6))
+        for s in (4.0, 2.0, 1.0)
+    )
     t.done = []
     t.language = None
     t._new_phrase()

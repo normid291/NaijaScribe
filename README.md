@@ -146,6 +146,11 @@ judges score under "Building with AI agents" (25%). Log it.
   exposed a FLAC unknown-length-header bug in `soundfile`, fixed by falling back
   to ffmpeg decode; after the fix the raw transcript, LLM cleanup, translation,
   platform captions and 7-day plan all came out correctly.
+- **Tok234 Large (8-bit ONNX, 922 MB)** after download: first model load ~15 s,
+  then faster; on the Pidgin sample it correctly produced **`sanusi`** (Mini
+  had `sanocy`) and `with` for `wit`. Real 15 s FLAC: ok, detected Yoruba,
+  ASR 22.6 s (first/cold run), LLM cleanup + translation + platforms + 7-day
+  plan. Mini remains the default because it is much faster.
 - Failure paths (corrupt audio, missing Large weights, LLM unreachable),
   concurrent requests, CLI `--mock`, and the browser UI.
 
