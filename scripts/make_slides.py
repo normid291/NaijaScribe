@@ -141,7 +141,7 @@ def build():
          size=24, color=WHITE, font=SERIF)
     box(s, 0.82, 4.25, 0.9, 0.06, fill=GOLD)
     text(s, 0.82, 4.55, 10.8, 0.5,
-         "“Whisper can't hear us. This can — offline, on a cheap phone.”",
+         "“Whisper can't hear us. This can — offline, built for budget phones.”",
          size=19, color=LIME, bold=True)
     text(s, 0.82, 5.55, 10.8, 0.4,
          "Faiz-Ahmad  ·  github.com/normid291/NaijaScribe",
@@ -162,7 +162,7 @@ def build():
          size=38, color=FOREST, bold=True, font=SERIF, spacing=0.95)
 
     cards = [
-        ("89%", "WER for Whisper large-v3 on clean Yoruba/Hausa\n(reported) — unusable captions"),
+        ("89%", "avg clean WER for Whisper large-v3 across\nthe 4 languages (Hausa 97%, Yorùbá 107%)\n— unusable captions (reported)"),
         ("0", "support for Igbo or Nupe in Whisper large-v3"),
         ("100s", "of captions typed by hand, one post at a time,\nby Ilorin creators already publishing in Yorùbá"),
     ]
@@ -179,8 +179,9 @@ def build():
          "already publish in Yorùbá — but cannot caption it.",
          size=16, color=WHITE, bold=True, anchor=MSO_ANCHOR.MIDDLE)
     footer(s, 2)
-    notes(s, "Whisper covers Yoruba and Hausa but at ~89% WER clean; no Igbo or Nupe. "
-             "So local creators either post English-only (losing reach) or type captions by hand.")
+    notes(s, "Whisper covers Yoruba and Hausa but at ~107% and ~97% WER clean (reported); "
+             "no Igbo or Nupe. So local creators either post English-only (losing reach) "
+             "or type captions by hand.")
 
     # ------------------------------------------------------------------ 3
     s = prs.slides.add_slide(blank)
@@ -278,16 +279,16 @@ def build():
 
     # evidence callouts bottom
     box(s, 0.62, 5.55, 3.9, 1.25, fill=PAPER, line=LINE, radius=0.08)
-    text(s, 0.84, 5.68, 3.5, 0.3, "Measured on our clips (Mini)", size=10.5, color=MUTED, bold=True)
+    text(s, 0.84, 5.68, 3.5, 0.3, "Single-clip checks (Mini, public samples)", size=9.5, color=MUTED, bold=True)
     text(s, 0.84, 5.97, 3.55, 0.8,
-         "Pidgin: 11.1% WER (1/9 words).\nYorùbá: all content words correct.\nHausa + Igbo also transcribed.",
+         "Pidgin: 11.1% WER (1/9 words).\nYorùbá: content words correct.\nHausa + Igbo also transcribed.",
          size=10.5, color=INK, spacing=1.08)
 
     box(s, 4.72, 5.55, 3.9, 1.25, fill=PAPER, line=LINE, radius=0.08)
     text(s, 4.94, 5.68, 3.5, 0.3, "Runs on the hackathon laptop", size=10.5, color=MUTED, bold=True)
     text(s, 4.94, 5.97, 3.55, 0.8,
-         "25.8 s multi-language clip in 6.6 s.\n~2 s warm request (cached model).\n141 MB Mini — offline, no cloud ASR.",
-         size=10.5, color=INK, spacing=1.08)
+         "25.8 s concatenated 3-language clip in 6.6 s.\n~2 s warm request (cached model).\n141 MB Mini — offline, no cloud ASR.",
+         size=10.0, color=INK, spacing=1.08)
 
     box(s, 8.82, 5.55, 3.9, 1.25, fill=PAPER, line=LINE, radius=0.08)
     text(s, 9.04, 5.68, 3.5, 0.3, "Scope today", size=10.5, color=MUTED, bold=True)
@@ -295,9 +296,11 @@ def build():
          "Pidgin · Hausa · Yorùbá · Igbo.\nNupe is next — no open model covers it yet.",
          size=10.5, color=INK, spacing=1.08, bold=False)
     footer(s, 4)
-    notes(s, "Vendor-reported numbers from Tala Labs' 299-clip comparison set. "
-             "Our own single-clip checks confirm Tok234 Mini works on Pidgin, Yoruba, Hausa and Igbo. "
-             "Honest caveat: on clean audio top models are close; the big, reliable win is noisy calls and Pidgin.")
+    notes(s, "Vendor-reported numbers from Tala Labs' 299-clip comparison set (we re-scored their "
+             "raw outputs: mean of four per-language WERs). Our own single-clip checks used public "
+             "read-speech clips in Pidgin, Yoruba, Hausa and Igbo. Honest caveat: on clean audio top "
+             "models are close; the big, reliable win is noisy calls and Pidgin. Real phone voice "
+             "notes and phone-recorded video are not yet tested.")
 
     # ------------------------------------------------------------------ 5
     s = prs.slides.add_slide(blank)

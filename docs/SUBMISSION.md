@@ -9,10 +9,10 @@ and ≤ the limits.
 NaijaScribe — local-language captions & content agent for creators
 ```
 
-## Description (≤ 600 chars) — 428 chars
+## Description (≤ 600 chars) — 425 chars
 
 ```
-NaijaScribe turns a Yoruba, Hausa, Igbo or Pidgin voice note into clean local-language captions, an English translation, a ready-to-post caption with hashtags, and a 7-day posting plan. Built on Tok234 (Tala Labs), a 141 MB offline Nigerian speech model that runs on a cheap phone, plus a DeepSeek agent that repairs transcription, detects the language and writes the content. Working prototype: github.com/normid291/NaijaScribe
+NaijaScribe turns a Yoruba, Hausa, Igbo or Pidgin voice note into clean local-language captions, an English translation, a ready-to-post caption with hashtags, and a 7-day posting plan. Built on Tok234 (Tala Labs), a 141 MB offline Nigerian speech model built for budget phones, plus a DeepSeek agent that repairs transcription, detects the language and writes the content. Working prototype: github.com/normid291/NaijaScribe
 ```
 
 ## Links

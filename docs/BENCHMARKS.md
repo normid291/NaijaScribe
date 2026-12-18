@@ -49,8 +49,10 @@ the real, reliable win is on **noisy calls** and in **Pidgin**.
 
 ## Local reproduction (Tok234 Mini, one clip per language)
 
-Measured on this machine (2 threads, cached recognizer), using public clips in
-`data/sample/`. Single clips — directional only, not statistically meaningful.
+Measured on this machine (2 threads, cached recognizer), using **public
+read-speech dataset clips** in `data/sample/`. These are read speech, not
+spontaneous phone voice notes, and it is one clip per language — directional
+only, not statistically meaningful.
 
 | Clip | Reference | Tok234 Mini | Notes |
 |---|---|---|---|
@@ -62,6 +64,18 @@ Measured on this machine (2 threads, cached recognizer), using public clips in
 Other checks:
 - 25.8 s clip concatenating Yorùbá + Hausa + Igbo transcribed in **6.6 s**
   (all three segments returned, language tag `yo`).
+- Cross-checked the reported vendor table against the raw per-clip outputs in
+  `comparison_set/` using its `score.py` (clean condition, per-language WER):
+
+  | System | Hausa | Igbo | Pidgin | Yorùbá | Mean of 4 |
+  |---|---|---|---|---|---|
+  | Whisper large-v3 | 97.3 | 100.0 | 52.3 | 106.6 | **89.1** |
+  | Tok234 Mini (8-bit live) | 20.2 | 34.6 | 31.2 | 28.9 | **28.7** |
+  | Tok234 full precision | 13.9 | 27.0 | 16.1 | 22.8 | **20.0** |
+
+  The headline numbers in the table above are the mean of the four per-language
+  WERs (as in the paper). Note Igbo at 100% for Whisper means it produced no
+  usable words; it is not a supported language.
 - MP3 and MP4 uploads work via ffmpeg; `auto` language mode uses the LLM on the
   transcript (the ASR tag alone mislabelled Hausa as `en`).
 

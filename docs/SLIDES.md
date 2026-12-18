@@ -9,7 +9,7 @@ The outline below is the original plan; the generated deck follows it.
 ## Slide 1 — Title + one line
 **NaijaScribe** — local-language captions & content agent for Nigerian creators.
 - Faiz-Ahmad · Kwara AI Summit 2.0 AI Hackathon · Create track
-- One-liner: *"Whisper can't hear us. This can — offline, on a cheap phone."*
+- One-liner: *"Whisper can't hear us. This can — offline, built for budget phones."*
 - Small: repo link.
 
 ## Slide 2 — The problem (Impact, 25%)
@@ -27,10 +27,12 @@ The outline below is the original plan; the generated deck follows it.
 - **Screenshot** of the output.
 
 ## Slide 4 — Evidence (Feasibility, 15%)
-- The WER comparison table/bars: **Tok234 19.9% vs Whisper 89.1% (clean);
-  37.4% vs 122% (noisy call)**.
-- Runs offline: 141 MB Mini, on a budget Android, no network.
-- Works today: *(insert your own measured WER on your sample clip)*.
+- The WER comparison table/bars: **Tok234 19.9% vs Whisper 89.1% (clean, mean of 4
+  languages); 37.4% vs 122% (noisy call)** — vendor-reported.
+- Runs offline on the laptop today; 141 MB Mini is designed for budget phones
+  (not yet tested on a phone).
+- Works today on public read-speech sample clips (Yorùbá/Pidgin/Hausa/Igbo) —
+  a real phone voice note is the next test.
 - Scope: Pidgin/Hausa/Yoruba/Igbo now; **Nupe is the next step** (no model covers it yet).
 
 ## Slide 5 — How I built it with an agent + what's next (25% + close)

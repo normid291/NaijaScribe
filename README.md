@@ -121,6 +121,25 @@ judges score under "Building with AI agents" (25%). Log it.
 
 ---
 
+## What has been tested (and what hasn't)
+
+**Tested:**
+- Public **read-speech dataset clips** in Yorùbá, Pidgin, Hausa and Igbo
+  (`data/sample/`, sources listed in `data/sample/README.md`).
+- Formats via ffmpeg: WAV, MP3, M4A (AAC), OGG (Opus — WhatsApp voice-note
+  format), MP4 and MOV. The test videos were **synthetic colour frames with the
+  sample audio muxed in**, not phone-recorded videos.
+- Real river.ai LLM cleanup on all four languages; auto-detect via the LLM.
+- Failure paths (corrupt audio, missing Large weights, LLM unreachable),
+  concurrent requests, CLI `--mock`, and the browser UI.
+
+**Not tested yet:**
+- A **real spontaneous phone voice note** (recorded on WhatsApp/phone) or a
+  real phone-camera video. The format paths are covered by transcodes, but
+  record one real voice note before the stage demo — it's the strongest proof.
+
+---
+
 ## Final submission checklist (Sat 19 Dec, before the deadline)
 
 - [ ] Working prototype / code link (make this repo **public** by then)
@@ -138,5 +157,5 @@ Full paste-ready card: [`docs/SUBMISSION.md`](docs/SUBMISSION.md).
 | Impact | 25% | Nigerian creators locked out of local-language reach |
 | Building with AI agents | 25% | Keep `docs/BUILD_LOG.md` — prompts, mistakes, fixes |
 | Innovation | 20% | "Whisper can't; a Nigerian model that runs offline can" |
-| Feasibility | 15% | Works offline, runs on a cheap phone, clear path to scale |
+| Feasibility | 15% | Runs offline on a laptop today; Mini designed for budget phones |
 | Presentation | 15% | 2-min demo + 5 slides |

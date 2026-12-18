@@ -1,7 +1,8 @@
 # 2-minute demo video — script
 
 Total ≤ 120 s. Record on Saturday, but **rehearse the flow Friday night**.
-Show a *working prototype*, not slides. Keep a `--mock` run ready in case of network.
+Show a *working prototype*, not slides. The UI's built-in sample buttons and the
+CLI `--mock` mode are your backup if the network or mic fails.
 
 Target pace: ~130 words/minute, so you have room for the demo itself.
 
@@ -17,13 +18,15 @@ Target pace: ~130 words/minute, so you have room for the demo itself.
 > "NaijaScribe is an AI agent that turns a short voice note or video into
 > accurate Yoruba captions, an English translation, ready-to-post captions and
 > hashtags, and a week's posting plan. It's built on Tok234 — a Nigerian model
-> that runs offline on a cheap phone."
+> designed to run offline on budget phones, and it runs offline on this laptop."
 **On screen:** your terminal / app, one clip loaded.
 
 ### 0:35–1:20 — The live demo (the part that wins)
 1. Open `http://127.0.0.1:5000` (`python app.py` running in a terminal tab).
-2. Click **Yorùbá sample** (one click — no microphone needed). The pipeline
-   stepper lights up while Tok234 + the agent run.
+2. Best: upload **your own recorded Yorùbá/Pidgin voice note** (record one
+   before Saturday — it proves the voice-note claim for real). Safe fallback:
+   click **Yorùbá sample** — a public dataset clip, no microphone needed. The
+   pipeline stepper lights up while Tok234 + the agent run.
 3. Results scroll into view: play the clip, show the raw Tok234 transcript
    (no punctuation/tone marks) → the **cleaned** transcript → English translation
    → ready-to-post caption + hashtags → the 7-day posting plan.
@@ -44,9 +47,10 @@ Target pace: ~130 words/minute, so you have room for the demo itself.
 **On screen:** `docs/BUILD_LOG.md` scrolled briefly.
 
 ### 1:40–2:00 — The close
-> "It works offline, runs on a phone most Nigerians own, and the same pipeline
-> covers Hausa, Igbo, Yorùbá and Pidgin. The next step is Nupe, which no model
-> covers yet. NaijaScribe — speak Nigerian, post in one take."
+> "It runs offline on this laptop, and Tok234 is designed to run offline on
+> budget phones. The same pipeline covers Hausa, Igbo, Yorùbá and Pidgin. The
+> next step is Nupe, which no model covers yet. NaijaScribe — speak Nigerian,
+> post in one take."
 **On screen:** title card + repo link.
 
 ---
