@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import subprocess
 import tempfile
+import threading
 from pathlib import Path
 
 from . import config
@@ -71,6 +72,10 @@ def _check_model_dir(model_dir: Path) -> None:
 
 # --- cached recognizers (loaded once per process) -------------------------
 _REC_CACHE: dict = {}
+# One decode at a time: the Flask dev server handles requests in threads, and a
+# cached recognizer is shared across them. Decoding is fast (~2 s), so queueing
+# is cheap and avoids any thread-safety surprises.
+_DECODE_LOCK = threading.Lock()
 
 
 def _mini_instance(model_dir: Path, num_threads: int) -> Tok234MiniLive:
@@ -124,17 +129,20 @@ def transcribe(path: str, size: str = "mini", mock: bool = False) -> tuple[str, 
     samples = _load_audio_16k_mono(path)
     step = config.SAMPLE_RATE // 10  # feed in 100 ms pieces, like a microphone
 
-    if size == "mini":
-        t = _mini_instance(model_dir, config.MINI_THREADS)
-    elif size == "large":
-        t = _large_instance(model_dir, config.LARGE_THREADS, config.LARGE_BEAM)
-    else:
+    if size not in ("mini", "large"):
         raise ValueError(f"unknown size {size!r} (use 'mini' or 'large')")
 
-    for i in range(0, len(samples), step):
-        t.accept(samples[i:i + step])
-    text = t.finish()
-    return text, t.language
+    with _DECODE_LOCK:
+        if size == "mini":
+            t = _mini_instance(model_dir, config.MINI_THREADS)
+        else:
+            t = _large_instance(model_dir, config.LARGE_THREADS, config.LARGE_BEAM)
+
+        for i in range(0, len(samples), step):
+            t.accept(samples[i:i + step])
+        text = t.finish()
+        lang = t.language
+    return text, lang
 
 
 def _mock_transcript(path: str) -> str:

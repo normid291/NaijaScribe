@@ -103,6 +103,25 @@ produced, and what you checked / fixed yourself.
   `scripts/make_slides.py`), `docs/SUBMISSION.md` (title 66 / description 428
   chars), UI screenshots in `docs/assets/`.
 
+### Fri 18 Dec — Full QA pass (no-issues check)
+- **Goal:** make sure nothing breaks on stage: video, uploads, concurrency,
+  failure paths, secrets, remote repo.
+- **What I tested:**
+  - Real H.264/AAC **MP4** and **MOV** clips generated with ffmpeg: uploaded via
+    `/api/process` and through the browser UI file input → real transcript,
+    cleaning, caption and 7-day plan (`detected: yo` on auto).
+  - Two simultaneous `/api/sample` requests → both succeeded. Added a decode
+    lock around the shared cached recognizer for thread safety.
+  - Failure paths: corrupt WAV → clear `ok:false` transcribe error; `size=large`
+    without weights → explicit missing-files message; no file → 400; bad sample
+    name → 400; LLM unreachable → HTTP 200 with the real raw transcript and
+    `llm_used:false` instead of a crash.
+  - CLI `--mock` and real Mini pipeline both run; `py_compile` clean.
+  - Repo hygiene: `.env` untracked and absent from history; no key patterns in
+    tracked files.
+- **Online:** `gh repo view` confirms `normid291/NaijaScribe` (private, branch
+  `master`), slides PDF present on GitHub; README + all links track.
+
 ### Sat 19 Dec — Demo + submission
 - **Goal:** record the ≤2 min demo video and submit.
 - **To fill:** what broke on stage / just before, and how I recovered.
