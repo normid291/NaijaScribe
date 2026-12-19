@@ -1,0 +1,30 @@
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	log {
+		output stdout
+		format json
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Let the app enforce its own 200 MB video / 5 min limits, but reject
+	# wildly oversized bodies at the edge.
+	request_body {
+		max_size 210MB
+	}
+
+	reverse_proxy app:5000 {
+		header_up X-Real-IP {remote_host}
+		transport http {
+			read_timeout 900s
+			write_timeout 900s
+		}
+	}
+}

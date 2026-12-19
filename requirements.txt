@@ -18,5 +18,9 @@ flask>=3.0
 # --- model download --------------------------------------------------------
 huggingface_hub>=0.23      # downloads Tok234 weights (scripts/fetch_models.sh)
 
+# --- production server / public-demo protection ---------------------------
+gunicorn>=22,<24
+Flask-Limiter>=3.8,<4
+
 # --- media ----------------------------------------------------------------
 # ffmpeg must be installed on the system (apt: sudo apt install ffmpeg)

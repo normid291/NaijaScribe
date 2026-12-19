@@ -29,3 +29,10 @@ out/*
 
 # os
 .DS_Store
+
+# terraform (local state contains resource identifiers; never commit)
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfstate.*
+infra/terraform/*.tfplan
+infra/terraform/crash.log

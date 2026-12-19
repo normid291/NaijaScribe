@@ -1,0 +1,154 @@
+#!/bin/bash
+set -euxo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+# Terraform template values (do not use bash brace-dollar syntax in this file).
+PUBLIC_IP="${public_ip}"
+REGION="${aws_region}"
+REPO_URL="${repo_url}"
+BRANCH="${branch}"
+APP_DIR="/opt/naijascribe/app"
+DATA_DIR="/opt/naijascribe/data"
+
+# --- 0. Wait for the Elastic IP to be associated (IMDS) ---------------------
+IP=""
+for attempt in $(seq 1 90); do
+  TOKEN="$(curl -fsS -X PUT "http://169.254.169.254/latest/api/token" \
+    -H "X-aws-ec2-metadata-token-ttl-seconds: 60" 2>/dev/null || true)"
+  IP="$(curl -fsS -H "X-aws-ec2-metadata-token: $TOKEN" \
+    "http://169.254.169.254/latest/meta-data/public-ipv4" 2>/dev/null || true)"
+  if [ -n "$IP" ]; then break; fi
+  sleep 2
+done
+if [ -z "$IP" ]; then
+  echo "ERROR: public IP was not attached to the instance" >&2
+  exit 1
+fi
+
+# --- 1. Base packages -------------------------------------------------------
+for attempt in $(seq 1 30); do
+  if apt-get update; then break; fi
+  sleep 5
+done
+apt-get install -y --no-install-recommends \
+  ca-certificates curl git jq unzip docker.io docker-compose-v2 ffmpeg
+systemctl enable --now docker
+
+# --- 2. AWS CLI v2 + SSM agent ---------------------------------------------
+if ! command -v aws >/dev/null 2>&1; then
+  curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
+  unzip -q /tmp/awscliv2.zip -d /tmp
+  /tmp/aws/install
+  rm -rf /tmp/aws /tmp/awscliv2.zip
+fi
+
+if ! systemctl is-active --quiet amazon-ssm-agent; then
+  curl -fsSL "https://s3.amazonaws.com/ec2-downloads-windows/SSMAgent/latest/debian_amd64/amazon-ssm-agent.deb" \
+    -o /tmp/amazon-ssm-agent.deb
+  dpkg -i /tmp/amazon-ssm-agent.deb || apt-get install -f -y
+  systemctl enable --now amazon-ssm-agent
+fi
+
+# --- 3. 2 GB swap for the 4 GB t3.medium ------------------------------------
+if ! swapon --show | grep -q '/swapfile'; then
+  if [ ! -f /swapfile ]; then
+    fallocate -l 2G /swapfile
+    chmod 600 /swapfile
+    mkswap /swapfile
+  fi
+  swapon /swapfile
+  grep -q '/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+echo 'vm.swappiness=20' > /etc/sysctl.d/99-naijascribe.conf
+sysctl -p /etc/sysctl.d/99-naijascribe.conf || true
+
+# --- 4. Mount persistent EBS data volume (format only once) -----------------
+mkdir -p "$DATA_DIR"
+if ! mountpoint -q "$DATA_DIR"; then
+  DATA_DEV="$(blkid -L naijascribe-data || true)"
+  if [ -z "$DATA_DEV" ]; then
+    for attempt in $(seq 1 90); do
+      ROOT_SRC="$(findmnt -n -o SOURCE /)"
+      ROOT_DISK="$(lsblk -no PKNAME "$ROOT_SRC" | tail -n1)"
+      if [ -z "$ROOT_DISK" ]; then ROOT_DISK="$(basename "$ROOT_SRC")"; fi
+      for dev in $(lsblk -dnp -o NAME,TYPE | awk '$2 == "disk" {print $1}'); do
+        if [ "$(basename "$dev")" = "$ROOT_DISK" ]; then continue; fi
+        if [ -z "$(blkid -o value -s TYPE "$dev" 2>/dev/null || true)" ]; then
+          DATA_DEV="$dev"
+          break 2
+        fi
+      done
+      sleep 2
+    done
+  fi
+  if [ -z "$DATA_DEV" ]; then
+    echo "ERROR: NaijaScribe data volume was not attached" >&2
+    exit 1
+  fi
+  if [ "$(blkid -o value -s TYPE "$DATA_DEV" 2>/dev/null || true)" = "" ]; then
+    mkfs.ext4 -L naijascribe-data "$DATA_DEV"
+  fi
+  grep -q 'LABEL=naijascribe-data' /etc/fstab || \
+    echo 'LABEL=naijascribe-data /opt/naijascribe/data ext4 defaults,nofail 0 2' >> /etc/fstab
+  mount "$DATA_DIR"
+fi
+mkdir -p "$DATA_DIR/models" "$DATA_DIR/out"
+chown -R 10001:10001 "$DATA_DIR"
+
+# --- 5. Clone app repo (public) --------------------------------------------
+mkdir -p /opt/naijascribe
+if [ ! -d "$APP_DIR/.git" ]; then
+  rm -rf "$APP_DIR"
+  for attempt in $(seq 1 20); do
+    if git clone --branch "$BRANCH" "$REPO_URL" "$APP_DIR"; then break; fi
+    rm -rf "$APP_DIR"
+    sleep 5
+  done
+fi
+if [ ! -d "$APP_DIR/.git" ]; then
+  echo "ERROR: could not clone $REPO_URL ($BRANCH)" >&2
+  exit 1
+fi
+git config --global --add safe.directory "$APP_DIR"
+
+# --- 6. Install helper scripts / systemd units ------------------------------
+install -m 755 "$APP_DIR/scripts/instance/naijascribe-sync-env.sh" /usr/local/bin/naijascribe-sync-env
+install -m 755 "$APP_DIR/scripts/instance/naijascribe-mem.sh" /usr/local/bin/naijascribe-mem
+install -m 644 "$APP_DIR/scripts/instance/naijascribe-mem.service" /etc/systemd/system/naijascribe-mem.service
+install -m 644 "$APP_DIR/scripts/instance/naijascribe-mem.timer" /etc/systemd/system/naijascribe-mem.timer
+systemctl daemon-reload
+systemctl enable --now naijascribe-mem.timer
+
+# --- 7. Env + site address --------------------------------------------------
+/usr/local/bin/naijascribe-sync-env || true
+
+IP_DASHES="$(echo "$PUBLIC_IP" | tr '.' '-')"
+EC2_HOST="ec2-$IP_DASHES.$REGION.compute.amazonaws.com"
+SSLP_HOST="$IP_DASHES.sslip.io"
+SITE_ADDRESS="$SSLP_HOST"
+for attempt in $(seq 1 30); do
+  if getent ahostsv4 "$EC2_HOST" | awk '{print $1}' | grep -qx "$PUBLIC_IP"; then
+    SITE_ADDRESS="$EC2_HOST"
+    break
+  fi
+  sleep 2
+done
+
+cat > /opt/naijascribe/deploy.env <<EOF
+SITE_ADDRESS=$SITE_ADDRESS
+NAIJASCRIBE_DATA_DIR=$DATA_DIR
+NAIJASCRIBE_ENV_FILE=/opt/naijascribe/app.env
+EOF
+chmod 600 /opt/naijascribe/deploy.env
+
+# --- 8. First start (build image; models download on container start) ------
+cd "$APP_DIR"
+docker compose --env-file /opt/naijascribe/deploy.env up -d --build
+
+for attempt in $(seq 1 60); do
+  if curl -fsS --max-time 5 http://localhost:5000/ >/dev/null 2>&1; then
+    echo "NaijaScribe is healthy at $SITE_ADDRESS"
+    break
+  fi
+  sleep 5
+done

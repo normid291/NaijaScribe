@@ -17,7 +17,11 @@ import uuid
 from pathlib import Path
 
 from flask import Flask, Response, jsonify, render_template, request, send_file
+from flask_limiter import Limiter
+from flask_limiter.errors import RateLimitExceeded
+from flask_limiter.util import get_remote_address
 from werkzeug.exceptions import RequestEntityTooLarge
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from src import config, video_jobs
 from src.cleanup import cleanup_result
@@ -26,9 +30,22 @@ from src.transcribe import transcribe
 from src.video_jobs import ValidationError
 
 app = Flask(__name__, template_folder="templates", static_folder="static")
+# Caddy terminates TLS in front of gunicorn and sets X-Forwarded-* headers.
+# Trust exactly one proxy hop so per-IP rate limits see the real client IP.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
+
 # Audio uploads stay modest; video uploads allow the configured video limit
 # plus a little multipart overhead. The per-job validator enforces exact size.
 app.config["MAX_CONTENT_LENGTH"] = max(60, config.MAX_VIDEO_MB + 5) * 1024 * 1024
+
+# Per-IP limits are enforced in-memory (single gunicorn worker). Heavy
+# endpoints get route-specific limits; polling/static requests stay unrestricted.
+limiter = Limiter(
+    key_func=get_remote_address,
+    app=app,
+    storage_uri="memory://",
+    default_limits=[],
+)
 
 video_jobs.cleanup_expired_jobs()
 
@@ -97,6 +114,7 @@ def index():
 
 
 @app.route("/api/process", methods=["POST"])
+@limiter.limit("30 per minute; 120 per hour")
 def api_process():
     f = request.files.get("audio")
     if not f or not f.filename:
@@ -105,7 +123,17 @@ def api_process():
     size = request.form.get("size", "mini")
     target_lang = request.form.get("target_lang", "en")
 
-    suffix = Path(f.filename).suffix.lower() or ".wav"
+    suffix = Path(f.filename).suffix.lower()
+    if suffix not in config.MEDIA_UPLOAD_EXTS:
+        return jsonify({
+            "ok": False,
+            "stage": "upload",
+            "error": (
+                f"Unsupported file type '{suffix or 'unknown'}'. "
+                "Upload an audio or video file (WAV, MP3, M4A, OGG, FLAC, "
+                "MP4, MOV, MKV, WebM, M4V or AVI)."
+            ),
+        }), 400
     dest = UPLOAD_DIR / f"{uuid.uuid4().hex}{suffix}"
     f.save(dest)
     try:
@@ -125,6 +153,7 @@ SAMPLES = {
 
 
 @app.route("/api/sample", methods=["POST"])
+@limiter.limit("30 per minute; 120 per hour")
 def api_sample():
     """Process a built-in sample (demo safety net, no upload needed)."""
     which = request.form.get("which", "pcm")
@@ -169,6 +198,18 @@ def handle_too_large(_e):
     }), 413
 
 
+@app.errorhandler(RateLimitExceeded)
+def handle_rate_limit(_e):
+    resp = jsonify({
+        "ok": False,
+        "stage": "rate_limit",
+        "error": "Too many requests. Please wait a moment and try again.",
+    })
+    resp.status_code = 429
+    resp.headers["Retry-After"] = "60"
+    return resp
+
+
 @app.route("/api/video/health")
 def api_video_health():
     media = check_media_stack()
@@ -188,6 +229,7 @@ def api_video_health():
 
 
 @app.route("/api/video/jobs", methods=["POST"])
+@limiter.limit("10 per minute; 40 per hour")
 def api_video_create_job():
     media = check_media_stack()
     if not media["ok"]:
@@ -227,6 +269,8 @@ def api_video_create_job():
     f.save(dest)
     try:
         job_id = video_jobs.create_job(dest, f.filename, target_lang, position, box)
+    except video_jobs.BusyError as e:
+        return jsonify({"ok": False, "stage": "busy", "error": str(e)}), 429
     except (ValidationError, MediaError) as e:
         return jsonify({"ok": False, "stage": "preflight", "error": str(e)}), 400
     except Exception as e:
@@ -248,6 +292,7 @@ def api_video_get_job(job_id: str):
 
 
 @app.route("/api/video/jobs/<job_id>/render", methods=["POST"])
+@limiter.limit("20 per minute; 60 per hour")
 def api_video_render(job_id: str):
     data = request.get_json(silent=True) or {}
     if data.get("subtitles") is None:
@@ -259,6 +304,8 @@ def api_video_render(job_id: str):
     box = None if box is None else bool(box)
     try:
         job = video_jobs.start_render(job_id, data.get("subtitles"), position, box)
+    except video_jobs.BusyError as e:
+        return jsonify({"ok": False, "stage": "busy", "error": str(e)}), 429
     except ValidationError as e:
         status = 404 if "not found" in str(e).lower() else 400
         return jsonify({"ok": False, "error": str(e)}), status

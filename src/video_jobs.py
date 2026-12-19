@@ -36,15 +36,25 @@ class ValidationError(ValueError):
     """Bad input or edit submitted by the user."""
 
 
+class BusyError(RuntimeError):
+    """Too many background video jobs are already running."""
+
+
 JOBS_DIR = config.OUT_DIR / "video_jobs"
 JOBS_DIR.mkdir(parents=True, exist_ok=True)
 
 _LOCK = threading.RLock()
 _JOBS: dict[str, dict] = {}
+_ACTIVE_STATUSES = {"queued", "extracting", "transcribing", "translating", "rendering"}
 
 
 def _now() -> float:
     return time.time()
+
+
+def _active_jobs_locked() -> int:
+    """Count running jobs. Caller must hold _LOCK."""
+    return sum(1 for j in _JOBS.values() if j.get("status") in _ACTIVE_STATUSES)
 
 
 def _set(job_id: str, **fields) -> None:
@@ -138,42 +148,47 @@ def create_job(upload_path: str | Path, filename: str, target_lang: str,
     if position not in config.SUBTITLE_POSITIONS:
         raise ValidationError("Subtitle position must be bottom, top or middle.")
     meta = _validate_metadata(upload_path, filename)
-
-    job_id = uuid.uuid4().hex
-    workdir = JOBS_DIR / job_id
-    workdir.mkdir(parents=True, exist_ok=True)
     suffix = upload_path.suffix.lower() or ".mp4"
-    source = workdir / f"source{suffix}"
-    try:
-        shutil.move(str(upload_path), str(source))
-    except Exception as e:
-        _safe_rmtree(workdir)
-        raise ValidationError(f"Could not store upload: {e}") from e
 
-    job = {
-        "id": job_id,
-        "status": "queued",
-        "progress": 0,
-        "message": "Starting job…",
-        "error": None,
-        "filename": filename or source.name,
-        "target_lang": target_lang,
-        "position": position,
-        "box": bool(box),
-        "width": meta["width"],
-        "height": meta["height"],
-        "duration": meta["duration"],
-        "orientation": meta["orientation"],
-        "detected_language": None,
-        "subtitles": [],
-        "raw_segments": [],
-        "workdir": str(workdir),
-        "source_path": str(source),
-        "audio_path": str(workdir / "audio.wav"),
-        "result_path": None,
-        "created_at": _now(),
-    }
     with _LOCK:
+        if _active_jobs_locked() >= config.MAX_ACTIVE_VIDEO_JOBS:
+            raise BusyError(
+                "The server is busy processing other videos. "
+                "Please try again in a few minutes."
+            )
+        job_id = uuid.uuid4().hex
+        workdir = JOBS_DIR / job_id
+        workdir.mkdir(parents=True, exist_ok=True)
+        source = workdir / f"source{suffix}"
+        try:
+            shutil.move(str(upload_path), str(source))
+        except Exception as e:
+            _safe_rmtree(workdir)
+            raise ValidationError(f"Could not store upload: {e}") from e
+
+        job = {
+            "id": job_id,
+            "status": "queued",
+            "progress": 0,
+            "message": "Starting job…",
+            "error": None,
+            "filename": filename or source.name,
+            "target_lang": target_lang,
+            "position": position,
+            "box": bool(box),
+            "width": meta["width"],
+            "height": meta["height"],
+            "duration": meta["duration"],
+            "orientation": meta["orientation"],
+            "detected_language": None,
+            "subtitles": [],
+            "raw_segments": [],
+            "workdir": str(workdir),
+            "source_path": str(source),
+            "audio_path": str(workdir / "audio.wav"),
+            "result_path": None,
+            "created_at": _now(),
+        }
         _JOBS[job_id] = job
     t = threading.Thread(target=_run_prepare, args=(job_id,), daemon=True,
                          name=f"naijascribe-prepare-{job_id[:8]}")
@@ -305,6 +320,11 @@ def start_render(job_id: str, subtitles, position: str | None = None,
             raise ValidationError("Subtitles are not ready for rendering yet.")
         if not job.get("source_path") or not Path(job["source_path"]).exists():
             raise ValidationError("The source video is no longer available. Upload it again.")
+        if _active_jobs_locked() >= config.MAX_ACTIVE_VIDEO_JOBS:
+            raise BusyError(
+                "The server is busy rendering another video. "
+                "Please try again in a few minutes."
+            )
         duration = float(job["duration"])
         cues = _clean_cues(subtitles, duration)
         pos = position if position is not None else job["position"]

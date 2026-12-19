@@ -64,6 +64,13 @@ TRANSLATION_TARGETS = {
 MAX_VIDEO_MB = int(os.getenv("NAIJASCRIBE_MAX_VIDEO_MB", "200"))
 MAX_VIDEO_SECONDS = int(os.getenv("NAIJASCRIBE_MAX_VIDEO_SECONDS", "300"))
 VIDEO_ALLOWED_EXTS = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi"}
+# Audio/video extensions accepted by the Content kit upload endpoint.
+MEDIA_UPLOAD_EXTS = VIDEO_ALLOWED_EXTS | {
+    ".wav", ".mp3", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".flac", ".amr", ".3gp",
+}
+# Protect a small demo instance from too many simultaneous background video
+# jobs (each uses ffmpeg + the Large ASR recognizer). One at a time by default.
+MAX_ACTIVE_VIDEO_JOBS = max(1, int(os.getenv("NAIJASCRIBE_MAX_ACTIVE_VIDEO_JOBS", "1")))
 VIDEO_TARGETS = ("yo", "ha", "ig", "pcm")
 SUBTITLE_POSITIONS = ("bottom", "top", "middle")
 FONTS_DIR = ROOT / "assets" / "fonts"

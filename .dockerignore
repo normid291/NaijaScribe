@@ -1,0 +1,24 @@
+# Never bake secrets, local environments, model weights or outputs into the image.
+.git
+.gitignore
+.env
+.env.*
+.venv
+venv
+models
+out
+infra
+docs
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.ruff_cache
+.mypy_cache
+*.mp4
+*.mkv
+*.mov
+*.onnx
+*.onnx.data
+*.bin
+*.nemo

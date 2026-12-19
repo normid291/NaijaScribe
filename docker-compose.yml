@@ -1,0 +1,60 @@
+name: naijascribe
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: naijascribe-app:local
+    restart: unless-stopped
+    init: true
+    env_file:
+      - ${NAIJASCRIBE_ENV_FILE:-/opt/naijascribe/app.env}
+    environment:
+      MALLOC_ARENA_MAX: "2"
+    ports:
+      # Local health checks only; public traffic goes through Caddy.
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - ${NAIJASCRIBE_DATA_DIR:-/opt/naijascribe/data}/models:/app/models
+      - ${NAIJASCRIBE_DATA_DIR:-/opt/naijascribe/data}/out:/app/out
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:5000/ >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: eu-west-2
+        awslogs-group: /naijascribe/prod
+        awslogs-stream: app
+        awslogs-create-group: "false"
+    stop_grace_period: 30s
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in /opt/naijascribe/deploy.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: eu-west-2
+        awslogs-group: /naijascribe/prod
+        awslogs-stream: caddy
+        awslogs-create-group: "false"
+
+volumes:
+  caddy_data:
+  caddy_config:

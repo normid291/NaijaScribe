@@ -42,7 +42,7 @@ PY
 }
 
 echo "==> Tok234 Mini (141 MB, streaming, on-device)"
-download_dir "Ray-Tala/Tok234-Mini" "models"
+download_dir "Ray-Tala/Tok234-Mini" "models" "tok234-mini-int8/*"
 
 echo "==> Tok234 Large, 8-bit ONNX (~922 MB, offline)"
 download_dir "Ray-Tala/Tok234" "models" "tok234-int8/*"
