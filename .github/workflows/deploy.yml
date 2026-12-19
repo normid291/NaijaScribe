@@ -68,7 +68,7 @@ jobs:
           }
 
           DEPLOY_CMD=$(cat <<'EOS'
-          set -euo pipefail
+          set -eu
           cd /opt/naijascribe/app
           PREV=$(git rev-parse HEAD)
           echo "Previous commit: $PREV"
