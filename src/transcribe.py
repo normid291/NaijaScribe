@@ -28,7 +28,7 @@ import threading
 from pathlib import Path
 
 from . import config
-from .tok234_live import Tok234Live, Tok234MiniLive
+from .tok234_live import DIGITS, LANG, Tok234Live, Tok234MiniLive
 
 
 # ---------------------------------------------------------------------------
@@ -171,6 +171,100 @@ def transcribe(path: str, size: str = "mini", mock: bool = False) -> tuple[str, 
         text = t.finish()
         lang = t.language
     return text, lang
+
+
+def transcribe_timed(path: str) -> dict:
+    """Transcribe with segment-level timestamps using the Large recognizer.
+
+    Tok234 Mini is a streaming model whose sherpa-onnx result is only a string
+    (no timestamps). Tok234 Large is an offline transducer whose result carries
+    per-token ``tokens`` and ``timestamps``; we reuse the cached recognizer and
+    turn those into word/segment timings.
+
+    Returns {"language": str|None, "duration": float, "segments": [
+        {"start": float, "end": float, "text": str}, ...
+    ]}.
+    """
+    model_dir = config.LARGE_ONNX_DIR
+    _check_model_dir(model_dir)
+    samples = _load_audio_16k_mono(path)
+    duration = len(samples) / config.SAMPLE_RATE
+    if len(samples) == 0:
+        return {"language": None, "duration": 0.0, "segments": []}
+
+    key = ("large", str(model_dir), config.LARGE_THREADS, config.LARGE_BEAM)
+    with _DECODE_LOCK:
+        rec = _REC_CACHE.get(key)
+        if rec is None:
+            rec = Tok234Live(
+                str(model_dir),
+                num_threads=config.LARGE_THREADS,
+                beam=config.LARGE_BEAM,
+            ).rec
+            _REC_CACHE[key] = rec
+        st = rec.create_stream()
+        st.accept_waveform(config.SAMPLE_RATE, samples)
+        rec.decode_stream(st)
+        result = st.result
+
+    tokens = list(result.tokens or [])
+    stamps = list(result.timestamps or [])
+    lang = None
+    words: list[dict] = []
+    pending_space = False
+    for tok, ts in zip(tokens, stamps):
+        m = LANG.fullmatch(tok.strip())
+        if m:
+            lang = lang or m.group(1)
+            continue
+        if not tok.strip():
+            # A bare space token separates two words in this tokenizer.
+            pending_space = True
+            continue
+        start = float(ts)
+        piece = tok.replace("▁", " ").strip()
+        if not piece:
+            pending_space = True
+            continue
+        if pending_space or tok.startswith((" ", "▁")) or not words:
+            words.append({"start": start, "last_token": start, "text": piece})
+        else:
+            words[-1]["text"] += piece
+            words[-1]["last_token"] = start
+        pending_space = False
+
+    if not words:
+        return {"language": lang, "duration": duration, "segments": []}
+
+    segments: list[dict] = []
+    cur: list[dict] = []
+
+    def flush(seg_end: float | None = None):
+        if not cur:
+            return
+        start = cur[0]["start"]
+        end = seg_end if seg_end is not None else cur[-1]["last_token"] + 0.45
+        end = min(duration, max(end, start + 0.25))
+        text = " ".join(w["text"] for w in cur).translate(DIGITS)
+        segments.append({
+            "start": round(start, 3),
+            "end": round(end, 3),
+            "text": " ".join(text.split()),
+        })
+
+    for w in words:
+        if cur:
+            # Gap between the last token onset of the previous word and the
+            # next word's onset. A much larger gap than normal speech tokens
+            # (~0.2-1.1 s here with word-level tokens) signals a pause.
+            gap = w["start"] - cur[-1]["last_token"]
+            span = w["start"] - cur[0]["start"]
+            if gap >= 1.6 or span >= 12.0 or len(cur) >= 40:
+                flush(seg_end=w["start"])
+                cur = []
+        cur.append(w)
+    flush(seg_end=duration)
+    return {"language": lang, "duration": round(duration, 3), "segments": segments}
 
 
 def _mock_transcript(path: str) -> str:

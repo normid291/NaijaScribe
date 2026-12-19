@@ -57,3 +57,18 @@ TRANSLATION_TARGETS = {
     "pcm": "Nigerian Pidgin",
     "nupe": "Nupe",
 }
+
+# --- Subtitled video feature ------------------------------------------------
+# Configurable limits (override with env vars). Keep upload overhead in mind
+# when Flask computes MAX_CONTENT_LENGTH.
+MAX_VIDEO_MB = int(os.getenv("NAIJASCRIBE_MAX_VIDEO_MB", "200"))
+MAX_VIDEO_SECONDS = int(os.getenv("NAIJASCRIBE_MAX_VIDEO_SECONDS", "300"))
+VIDEO_ALLOWED_EXTS = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi"}
+VIDEO_TARGETS = ("yo", "ha", "ig", "pcm")
+SUBTITLE_POSITIONS = ("bottom", "top", "middle")
+FONTS_DIR = ROOT / "assets" / "fonts"
+SUBTITLE_FONT_NAME = "Noto Sans"
+SUBTITLE_MAX_CHARS = 42
+SUBTITLE_MAX_LINES = 2
+SUBTITLE_MIN_SECONDS = 1.0
+SUBTITLE_MAX_SECONDS = 6.0

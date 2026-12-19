@@ -214,6 +214,82 @@ produced, and what you checked / fixed yourself.
     (first run), LLM 6.8 s, full content kit returned.
   - Server log clean; Mini default still working.
 
+### Fri 18 Dec — Subtitled video output with burned-in local-language subtitles
+- **Ask:** turn a video's speech into translated subtitles burned into the
+  video in a chosen Nigerian language (Yorùbá, Igbo, Hausa or natural Nigerian
+  Pidgin), with editable subtitle lines, `.srt` + `.ass`, background job
+  progress, and MP4/SRT downloads.
+- **Pre-coding checks:** FFmpeg 6.1.1 with `--enable-libass`, `ass`/`subtitles`
+  filters, libx264/AAC and ffprobe already installed; Noto Sans covers ẹ/ọ/ṣ
+  (with tone marks), ị/ọ/ụ/ṅ and ɓ/ɗ/ƙ, copied into `assets/fonts/` with the
+  OFL licence. No new pip/npm packages needed. Flagged up front that Tok234
+  does not support French/arbitrary input languages and that serverless hosts
+  fit poorly with multi-minute renders.
+- **Timestamp finding:** the Mini path is streaming and its result is only a
+  string; Large (`OfflineRecognizer.from_transducer` / `Tok234Live`) returns
+  token-level `timestamps`. Smallest change: added `transcribe_timed()` using
+  the cached Large recognizer to group tokens into timed phrases; Mini and the
+  existing `transcribe()` path are untouched.
+- **What changed:**
+  - `src/subtitles.py`: media preflight with install hint, ffprobe probe,
+    16 kHz mono extraction, batched context-aware LLM translation (exactly one
+    translated line per segment, JSON + one retry), readability
+    re-segmentation (≤2 lines, width-aware chars/line, ~1–6 s cues, split long
+    segments), SRT/ASS writers, FFmpeg libass burn (H.264/AAC, original
+    resolution, position + box style, fontsdir passed explicitly).
+  - `src/video_jobs.py`: in-memory background jobs (extracting →
+    transcribing → translating → review → rendering → done), size/duration
+    validation, editable cue validation (non-overlap, bounds), per-job temp
+    cleanup, old job cleanup on startup.
+  - `app.py`: `/api/video/health`, job create/status/render, MP4 preview +
+    MP4/SRT downloads, 413 handler, original filename in probe errors.
+  - UI: `Content kit | Subtitled video` switch, video studio, progress card,
+    editable subtitle list, final preview + downloads; `static/video.js` and
+    `static/app.css` styles.
+- **Fixes found while testing:**
+  - First portrait render wrapped to 3 visual lines because 42 chars was too
+    wide for the 720 px frame; added `layout_for()` (width-based font/margins/
+    chars for portrait, height-based for landscape) so cues stay ≤2 lines.
+  - `_clean_cues`/`readRows` flattened line breaks, losing manual newlines;
+    both now preserve intentional line breaks.
+  - Reject overlapping cues in the editor and server instead of drawing two
+    lines at once.
+  - Job status stayed `transcribing` while translating; now sets `translating`.
+  - SRT response had a duplicated charset; fixed to `text/plain`.
+- **Verified:** landscape 640×360 synthetic MP4 (Yorùbá audio → Hausa subtitles,
+  edited cue, box on) and portrait 720×1280 MOV (Pidgin audio → Igbo outline
+  bottom and Yorùbá top boxed) rendered as H.264/AAC at original resolution;
+  extracted frames showed correct Yorùbá/Igbo/Hausa glyphs and tone marks with
+  no missing-glyph boxes; SRT and MP4 downloads + range preview worked;
+  error paths (bad extension, corrupt file, no audio, silent audio, bad
+  language, bad edit, unknown job) returned clear errors; failed jobs cleaned
+  their folders; browser UI flow edited/added/removed lines and reached the
+  final preview with zero console errors.
+- **Longer real test (exposed a multi-batch bug):** ran the user's
+  `Blood-Flow-through-SnapYT.App.mp4` (131.5 s, 640×360, stereo English voice
+  narration) → Nigerian Pidgin, bottom box. First attempt failed with
+  `ValueError: too many values to unpack (expected 2)` during translation:
+  the batch-context loop in `_translate_batch` did `for src, tr in context`
+  but `translate_segments` was passing the list of translated dicts. All
+  earlier clips had ≤1 batch, so the loop never ran with non-empty context.
+  Fixed by passing an explicit `(source_text, translation)` context list and
+  verified with a 7-segment/2-line batch live call.
+  - Re-run result: detected `en`; transcription 90 s; translation 10 s → 33
+    Pidgin cues; render 18 s → done (total ~120 s). Output H.264/AAC 640×360,
+    stereo preserved, 131.5 s. SRT had 33 cues; frames at 3/60/120 s showed
+    ≤2-line boxed Pidgin subtitles with safe bottom placement and no missing
+    glyphs (sample: “Wetin valves dey do na to make sure blood dey move for
+    correct direction…”). Job folder after completion contained only
+    `output.mp4`; server log clean.
+  - Added traceback logging for unexpected prepare/render exceptions so future
+    failures leave a stack in the server log while the user sees a concise
+    error.
+- **Caveats:** no real phone-camera video tested; French/arbitrary input
+  languages unsupported by Tok234; near-limit 200 MB/full 5 min and HD render
+  times untested (131 s 640×360 took ~2 min end-to-end); jobs are in-memory
+  and lost on restart; existing in-frame captions cannot be removed
+  (position/box options only).
+
 ### Sat 19 Dec — Demo + submission
 - **Goal:** record the ≤2 min demo video and submit.
 - **To fill:** what broke on stage / just before, and how I recovered.

@@ -16,14 +16,21 @@ import time
 import uuid
 from pathlib import Path
 
-from flask import Flask, jsonify, render_template, request, send_file
+from flask import Flask, Response, jsonify, render_template, request, send_file
+from werkzeug.exceptions import RequestEntityTooLarge
 
-from src import config
+from src import config, video_jobs
 from src.cleanup import cleanup_result
+from src.subtitles import MediaError, check_media_stack
 from src.transcribe import transcribe
+from src.video_jobs import ValidationError
 
 app = Flask(__name__, template_folder="templates", static_folder="static")
-app.config["MAX_CONTENT_LENGTH"] = 60 * 1024 * 1024  # 60 MB uploads
+# Audio uploads stay modest; video uploads allow the configured video limit
+# plus a little multipart overhead. The per-job validator enforces exact size.
+app.config["MAX_CONTENT_LENGTH"] = max(60, config.MAX_VIDEO_MB + 5) * 1024 * 1024
+
+video_jobs.cleanup_expired_jobs()
 
 UPLOAD_DIR = config.OUT_DIR / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
@@ -81,7 +88,12 @@ def _run(path: Path, lang: str, size: str, target_lang: str = "en") -> dict:
 
 @app.route("/")
 def index():
-    return render_template("index.html", llm_available=bool(config.LLM_API_KEY))
+    return render_template(
+        "index.html",
+        llm_available=bool(config.LLM_API_KEY),
+        max_video_mb=config.MAX_VIDEO_MB,
+        max_video_seconds=config.MAX_VIDEO_SECONDS,
+    )
 
 
 @app.route("/api/process", methods=["POST"])
@@ -140,6 +152,160 @@ def api_sample_audio(which: str):
     if not path.exists():
         return jsonify({"ok": False, "error": f"{fname} not found"}), 404
     return send_file(path, mimetype="audio/wav")
+
+
+# ---------------------------------------------------------------------------
+# Subtitled video endpoints
+# ---------------------------------------------------------------------------
+@app.errorhandler(RequestEntityTooLarge)
+def handle_too_large(_e):
+    return jsonify({
+        "ok": False,
+        "stage": "upload",
+        "error": (
+            f"Upload is too large. Maximum video size is {config.MAX_VIDEO_MB} MB "
+            f"(set NAIJASCRIBE_MAX_VIDEO_MB to change it)."
+        ),
+    }), 413
+
+
+@app.route("/api/video/health")
+def api_video_health():
+    media = check_media_stack()
+    fonts_ok = (config.FONTS_DIR / "NotoSans-Bold.ttf").exists()
+    return jsonify({
+        "ok": bool(media["ok"] and fonts_ok),
+        "media": media,
+        "fonts_ok": fonts_ok,
+        "fonts_dir": str(config.FONTS_DIR),
+        "limits": {
+            "max_mb": config.MAX_VIDEO_MB,
+            "max_seconds": config.MAX_VIDEO_SECONDS,
+            "targets": list(config.VIDEO_TARGETS),
+            "positions": list(config.SUBTITLE_POSITIONS),
+        },
+    })
+
+
+@app.route("/api/video/jobs", methods=["POST"])
+def api_video_create_job():
+    media = check_media_stack()
+    if not media["ok"]:
+        return jsonify({
+            "ok": False,
+            "stage": "preflight",
+            "error": "Missing video dependencies: " + ", ".join(media["missing"]) + ". " + media["install_hint"],
+            "media": media,
+        }), 503
+
+    f = request.files.get("video")
+    if not f or not f.filename:
+        return jsonify({"ok": False, "stage": "upload", "error": "No video uploaded."}), 400
+    suffix = Path(f.filename).suffix.lower()
+    if suffix not in config.VIDEO_ALLOWED_EXTS:
+        return jsonify({
+            "ok": False,
+            "stage": "upload",
+            "error": (
+                f"Unsupported video format '{suffix or 'unknown'}'. "
+                "Use MP4, MOV, MKV, WebM, M4V or AVI."
+            ),
+        }), 400
+    target_lang = request.form.get("target_lang", "yo")
+    if target_lang not in config.VIDEO_TARGETS:
+        return jsonify({
+            "ok": False,
+            "stage": "upload",
+            "error": "Choose a subtitle language: Yoruba, Hausa, Igbo or Pidgin.",
+        }), 400
+    position = request.form.get("position", "bottom")
+    if position not in config.SUBTITLE_POSITIONS:
+        return jsonify({"ok": False, "stage": "upload", "error": "Invalid subtitle position."}), 400
+    box = str(request.form.get("box", "1")).strip().lower() not in ("0", "false", "off", "no", "")
+
+    dest = UPLOAD_DIR / f"{uuid.uuid4().hex}{suffix}"
+    f.save(dest)
+    try:
+        job_id = video_jobs.create_job(dest, f.filename, target_lang, position, box)
+    except (ValidationError, MediaError) as e:
+        return jsonify({"ok": False, "stage": "preflight", "error": str(e)}), 400
+    except Exception as e:
+        return jsonify({"ok": False, "stage": "preflight", "error": f"{type(e).__name__}: {e}"}), 500
+    finally:
+        try:
+            dest.unlink(missing_ok=True)
+        except OSError:
+            pass
+    return jsonify({"ok": True, "job_id": job_id, "job": video_jobs.get_job(job_id)}), 202
+
+
+@app.route("/api/video/jobs/<job_id>", methods=["GET"])
+def api_video_get_job(job_id: str):
+    job = video_jobs.get_job(job_id)
+    if not job:
+        return jsonify({"ok": False, "error": "Job not found (it may have expired)."}), 404
+    return jsonify({"ok": True, "job": job})
+
+
+@app.route("/api/video/jobs/<job_id>/render", methods=["POST"])
+def api_video_render(job_id: str):
+    data = request.get_json(silent=True) or {}
+    if data.get("subtitles") is None:
+        return jsonify({"ok": False, "error": "Missing subtitle lines."}), 400
+    position = data.get("position")
+    if position is not None and position not in config.SUBTITLE_POSITIONS:
+        return jsonify({"ok": False, "error": "Invalid subtitle position."}), 400
+    box = data.get("box")
+    box = None if box is None else bool(box)
+    try:
+        job = video_jobs.start_render(job_id, data.get("subtitles"), position, box)
+    except ValidationError as e:
+        status = 404 if "not found" in str(e).lower() else 400
+        return jsonify({"ok": False, "error": str(e)}), status
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"{type(e).__name__}: {e}"}), 500
+    return jsonify({"ok": True, "job": job}), 202
+
+
+def _job_mp4_or_404(job_id: str):
+    path = video_jobs.get_mp4_path(job_id)
+    if not path:
+        return None, (jsonify({"ok": False, "error": "The rendered video is not ready."}), 404)
+    return path, None
+
+
+@app.route("/api/video/jobs/<job_id>/video")
+def api_video_preview(job_id: str):
+    path, err = _job_mp4_or_404(job_id)
+    if err:
+        return err
+    return send_file(
+        path, mimetype="video/mp4", conditional=True, as_attachment=False,
+        download_name=f"naijascribe-{job_id[:8]}.mp4", max_age=0,
+    )
+
+
+@app.route("/api/video/jobs/<job_id>/download/mp4")
+def api_video_download_mp4(job_id: str):
+    path, err = _job_mp4_or_404(job_id)
+    if err:
+        return err
+    return send_file(
+        path, mimetype="video/mp4", conditional=True, as_attachment=True,
+        download_name="naijascribe-subtitled.mp4",
+    )
+
+
+@app.route("/api/video/jobs/<job_id>/download/srt")
+def api_video_download_srt(job_id: str):
+    text = video_jobs.get_srt_text(job_id)
+    if text is None:
+        return jsonify({"ok": False, "error": "No subtitles available yet."}), 404
+    return Response(
+        text,
+        mimetype="text/plain",
+        headers={"Content-Disposition": 'attachment; filename="naijascribe-subtitles.srt"'},
+    )
 
 
 if __name__ == "__main__":
