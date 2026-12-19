@@ -77,6 +77,13 @@ jobs:
           git reset --hard origin/main
           NEW=$(git rev-parse HEAD)
           echo "New commit: $NEW"
+          install -m 755 scripts/instance/naijascribe-sync-env.sh /usr/local/bin/naijascribe-sync-env
+          install -m 755 scripts/instance/naijascribe-mem.sh /usr/local/bin/naijascribe-mem
+          install -m 644 scripts/instance/naijascribe-mem.service /etc/systemd/system/naijascribe-mem.service
+          install -m 644 scripts/instance/naijascribe-mem.timer /etc/systemd/system/naijascribe-mem.timer
+          systemctl daemon-reload
+          systemctl enable --now naijascribe-mem.timer
+          /usr/local/bin/naijascribe-sync-env || true
           export NAIJASCRIBE_DATA_DIR=/opt/naijascribe/data
           export NAIJASCRIBE_ENV_FILE=/opt/naijascribe/app.env
           for attempt in 1 2 3; do
@@ -85,7 +92,7 @@ jobs:
           done
           docker compose --env-file /opt/naijascribe/deploy.env up -d --build
           for attempt in $(seq 1 60); do
-            if curl -fsS --max-time 5 http://localhost:5000/ >/dev/null 2>&1; then
+            if curl -fsS --max-time 5 http://localhost:5000/ >/dev/null 2>&1 && curl -fsS --max-time 5 http://localhost:5000/api/video/health >/dev/null 2>&1; then
               echo "Health check passed on commit $NEW"
               exit 0
             fi

@@ -1,16 +1,35 @@
 # NaijaScribe — AWS deployment runbook
 
 Public demo deployment in `eu-west-2` (London), account `390866253808`, managed with
-Terraform. Designed for the hackathon: one small EC2 instance, Docker Compose,
+Terraform, with a CloudFormation fallback snapshot in `infra/cloudformation/`.
+Designed for the hackathon: one small EC2 instance, Docker Compose,
 Caddy automatic HTTPS, persistent EBS for models/outputs, SSM Session Manager
 (no SSH port), CloudWatch logs/metrics, and GitHub Actions OIDC deploys via
 SSM Run Command. No NAT gateway, load balancer, or custom domain.
+
+## Current live deployment
+
+- Public URL (HTTPS, tested from outside AWS): **https://18-132-187-148.sslip.io**
+- EC2 instance: `i-0f8883284733225a5` (`t3.medium`, `eu-west-2`, EIP `18.132.187.148`)
+- CloudFormation stacks: `naijascribe-prod-core` (CREATE_COMPLETE) and
+  `naijascribe-prod-runtime` (UPDATE_COMPLETE). Terraform files remain the primary
+  IaC; because the Terraform AWS provider download was blocked on this network,
+  the live stack was created from the equivalent templates in
+  `infra/cloudformation/` (`ManagedBy=CloudFormation` on live resources).
+- The EC2 public DNS hostname did not resolve to the EIP, so the Caddy site
+  address selected automatically is `18-132-187-148.sslip.io`.
+- GitHub Actions repo variables are set (`AWS_ROLE_ARN`, `AWS_REGION`,
+  `EC2_INSTANCE_ID`); no repo secrets are used. The OIDC trust allows the exact
+  immutable GitHub subject `repo:normid291@137697359/NaijaScribe@1501911133:ref:refs/heads/main`.
+- SSM SecureString `/naijascribe/prod/app-env` is still **unset**; until the
+  operator creates it, the site runs degraded without LLM features. Set it in the
+  AWS Console (`eu-west-2`) and rerun the deploy workflow to sync it.
 
 ## What gets created (all tagged `Project=naijascribe`, `ManagedBy=Terraform`, `Environment=prod`)
 
 | Resource | Name | Notes |
 |---|---|---|
-| EC2 instance | `naijascribe-prod-instance` | `t3.20medium` — see `variables.tf`; Ubuntu 24.04, no key pair, IMDSv2 required |
+| EC2 instance | `naijascribe-prod-instance` | `t3.medium` — see `variables.tf`; Ubuntu 24.04, no key pair, IMDSv2 required |
 | Root volume | `naijascribe-prod-root` | 20 GB gp3, encrypted |
 | Data volume | `naijascribe-prod-data` | 15 GB gp3, encrypted, mounted `/opt/naijascribe/data` (`models/`, `out/`) |
 | Elastic IP | `naijascribe-prod-eip` | associated with instance |
@@ -148,6 +167,19 @@ docker compose --env-file /opt/naijascribe/deploy.env logs -f app caddy
 
 Download any outputs you want from `/opt/naijascribe/data/out` first — the EBS
 volume is deleted on destroy.
+
+For the current live CloudFormation stack (no Terraform state exists):
+
+```bash
+aws cloudformation delete-stack --stack-name naijascribe-prod-runtime --region eu-west-2
+aws cloudformation wait stack-delete-complete --stack-name naijascribe-prod-runtime --region eu-west-2
+aws cloudformation delete-stack --stack-name naijascribe-prod-core --region eu-west-2
+aws cloudformation wait stack-delete-complete --stack-name naijascribe-prod-core --region eu-west-2
+# empty failed rollback stack from the first attempt:
+aws cloudformation delete-stack --stack-name naijascribe-prod-app --region eu-west-2
+```
+
+For a Terraform-created deployment:
 
 ```bash
 cd infra/terraform

@@ -1,0 +1,308 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "NaijaScribe prod app: EC2, EIP association, EBS attachment, GitHub OIDC deploy role, alarms",
+  "Resources": {
+    "AppInstance": {
+      "Type": "AWS::EC2::Instance",
+      "Properties": {
+        "ImageId": "ami-0d1eb264ab4a6d9b2",
+        "InstanceType": "t3.medium",
+        "IamInstanceProfile": "naijascribe-prod-ec2-profile",
+        "UserData": "IyEvYmluL2Jhc2gKc2V0IC1ldXhvIHBpcGVmYWlsCmV4cG9ydCBERUJJQU5fRlJPTlRFTkQ9bm9uaW50ZXJhY3RpdmUKCiMgVGVycmFmb3JtIHRlbXBsYXRlIHZhbHVlcyAoZG8gbm90IHVzZSBiYXNoIGJyYWNlLWRvbGxhciBzeW50YXggaW4gdGhpcyBmaWxlKS4KUFVCTElDX0lQPSIxOC4xMzIuMTg3LjE0OCIKUkVHSU9OPSJldS13ZXN0LTIiClJFUE9fVVJMPSJodHRwczovL2dpdGh1Yi5jb20vbm9ybWlkMjkxL05haWphU2NyaWJlLmdpdCIKQlJBTkNIPSJtYWluIgpBUFBfRElSPSIvb3B0L25haWphc2NyaWJlL2FwcCIKREFUQV9ESVI9Ii9vcHQvbmFpamFzY3JpYmUvZGF0YSIKCiMgLS0tIDAuIFdhaXQgZm9yIHRoZSBFbGFzdGljIElQIHRvIGJlIGFzc29jaWF0ZWQgKElNRFMpIC0tLS0tLS0tLS0tLS0tLS0tLS0tLQpJUD0iIgpmb3IgYXR0ZW1wdCBpbiAkKHNlcSAxIDkwKTsgZG8KICBUT0tFTj0iJChjdXJsIC1mc1MgLVggUFVUICJodHRwOi8vMTY5LjI1NC4xNjkuMjU0L2xhdGVzdC9hcGkvdG9rZW4iIFwKICAgIC1IICJYLWF3cy1lYzItbWV0YWRhdGEtdG9rZW4tdHRsLXNlY29uZHM6IDYwIiAyPi9kZXYvbnVsbCB8fCB0cnVlKSIKICBJUD0iJChjdXJsIC1mc1MgLUggIlgtYXdzLWVjMi1tZXRhZGF0YS10b2tlbjogJFRPS0VOIiBcCiAgICAiaHR0cDovLzE2OS4yNTQuMTY5LjI1NC9sYXRlc3QvbWV0YS1kYXRhL3B1YmxpYy1pcHY0IiAyPi9kZXYvbnVsbCB8fCB0cnVlKSIKICBpZiBbIC1uICIkSVAiIF07IHRoZW4gYnJlYWs7IGZpCiAgc2xlZXAgMgpkb25lCmlmIFsgLXogIiRJUCIgXTsgdGhlbgogIGVjaG8gIkVSUk9SOiBwdWJsaWMgSVAgd2FzIG5vdCBhdHRhY2hlZCB0byB0aGUgaW5zdGFuY2UiID4mMgogIGV4aXQgMQpmaQoKIyAtLS0gMS4gQmFzZSBwYWNrYWdlcyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCmZvciBhdHRlbXB0IGluICQoc2VxIDEgMzApOyBkbwogIGlmIGFwdC1nZXQgdXBkYXRlOyB0aGVuIGJyZWFrOyBmaQogIHNsZWVwIDUKZG9uZQphcHQtZ2V0IGluc3RhbGwgLXkgLS1uby1pbnN0YWxsLXJlY29tbWVuZHMgXAogIGNhLWNlcnRpZmljYXRlcyBjdXJsIGdpdCBqcSB1bnppcCBkb2NrZXIuaW8gZG9ja2VyLWNvbXBvc2UtdjIgZmZtcGVnCnN5c3RlbWN0bCBlbmFibGUgLS1ub3cgZG9ja2VyCgojIC0tLSAyLiBBV1MgQ0xJIHYyICsgU1NNIGFnZW50IC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQppZiAhIGNvbW1hbmQgLXYgYXdzID4vZGV2L251bGwgMj4mMTsgdGhlbgogIGN1cmwgLWZzU0wgImh0dHBzOi8vYXdzY2xpLmFtYXpvbmF3cy5jb20vYXdzY2xpLWV4ZS1saW51eC14ODZfNjQuemlwIiAtbyAvdG1wL2F3c2NsaXYyLnppcAogIHVuemlwIC1xIC90bXAvYXdzY2xpdjIuemlwIC1kIC90bXAKICAvdG1wL2F3cy9pbnN0YWxsCiAgcm0gLXJmIC90bXAvYXdzIC90bXAvYXdzY2xpdjIuemlwCmZpCgppZiAhIHN5c3RlbWN0bCBpcy1hY3RpdmUgLS1xdWlldCBhbWF6b24tc3NtLWFnZW50OyB0aGVuCiAgY3VybCAtZnNTTCAiaHR0cHM6Ly9zMy5hbWF6b25hd3MuY29tL2VjMi1kb3dubG9hZHMtd2luZG93cy9TU01BZ2VudC9sYXRlc3QvZGViaWFuX2FtZDY0L2FtYXpvbi1zc20tYWdlbnQuZGViIiBcCiAgICAtbyAvdG1wL2FtYXpvbi1zc20tYWdlbnQuZGViCiAgZHBrZyAtaSAvdG1wL2FtYXpvbi1zc20tYWdlbnQuZGViIHx8IGFwdC1nZXQgaW5zdGFsbCAtZiAteQogIHN5c3RlbWN0bCBlbmFibGUgLS1ub3cgYW1hem9uLXNzbS1hZ2VudApmaQoKIyAtLS0gMy4gMiBHQiBzd2FwIGZvciB0aGUgNCBHQiB0My5tZWRpdW0gLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCmlmICEgc3dhcG9uIC0tc2hvdyB8IGdyZXAgLXEgJy9zd2FwZmlsZSc7IHRoZW4KICBpZiBbICEgLWYgL3N3YXBmaWxlIF07IHRoZW4KICAgIGZhbGxvY2F0ZSAtbCAyRyAvc3dhcGZpbGUKICAgIGNobW9kIDYwMCAvc3dhcGZpbGUKICAgIG1rc3dhcCAvc3dhcGZpbGUKICBmaQogIHN3YXBvbiAvc3dhcGZpbGUKICBncmVwIC1xICcvc3dhcGZpbGUnIC9ldGMvZnN0YWIgfHwgZWNobyAnL3N3YXBmaWxlIG5vbmUgc3dhcCBzdyAwIDAnID4+IC9ldGMvZnN0YWIKZmkKZWNobyAndm0uc3dhcHBpbmVzcz0yMCcgPiAvZXRjL3N5c2N0bC5kLzk5LW5haWphc2NyaWJlLmNvbmYKc3lzY3RsIC1wIC9ldGMvc3lzY3RsLmQvOTktbmFpamFzY3JpYmUuY29uZiB8fCB0cnVlCgojIC0tLSA0LiBNb3VudCBwZXJzaXN0ZW50IEVCUyBkYXRhIHZvbHVtZSAoZm9ybWF0IG9ubHkgb25jZSkgLS0tLS0tLS0tLS0tLS0tLS0KbWtkaXIgLXAgIiREQVRBX0RJUiIKaWYgISBtb3VudHBvaW50IC1xICIkREFUQV9ESVIiOyB0aGVuCiAgREFUQV9ERVY9IiQoYmxraWQgLUwgbmFpamFzY3JpYmUtZGF0YSB8fCB0cnVlKSIKICBpZiBbIC16ICIkREFUQV9ERVYiIF07IHRoZW4KICAgIGZvciBhdHRlbXB0IGluICQoc2VxIDEgOTApOyBkbwogICAgICBST09UX1NSQz0iJChmaW5kbW50IC1uIC1vIFNPVVJDRSAvKSIKICAgICAgUk9PVF9ESVNLPSIkKGxzYmxrIC1ubyBQS05BTUUgIiRST09UX1NSQyIgfCB0YWlsIC1uMSkiCiAgICAgIGlmIFsgLXogIiRST09UX0RJU0siIF07IHRoZW4gUk9PVF9ESVNLPSIkKGJhc2VuYW1lICIkUk9PVF9TUkMiKSI7IGZpCiAgICAgIGZvciBkZXYgaW4gJChsc2JsayAtZG5wIC1vIE5BTUUsVFlQRSB8IGF3ayAnJDIgPT0gImRpc2siIHtwcmludCAkMX0nKTsgZG8KICAgICAgICBpZiBbICIkKGJhc2VuYW1lICIkZGV2IikiID0gIiRST09UX0RJU0siIF07IHRoZW4gY29udGludWU7IGZpCiAgICAgICAgaWYgWyAteiAiJChibGtpZCAtbyB2YWx1ZSAtcyBUWVBFICIkZGV2IiAyPi9kZXYvbnVsbCB8fCB0cnVlKSIgXTsgdGhlbgogICAgICAgICAgREFUQV9ERVY9IiRkZXYiCiAgICAgICAgICBicmVhayAyCiAgICAgICAgZmkKICAgICAgZG9uZQogICAgICBzbGVlcCAyCiAgICBkb25lCiAgZmkKICBpZiBbIC16ICIkREFUQV9ERVYiIF07IHRoZW4KICAgIGVjaG8gIkVSUk9SOiBOYWlqYVNjcmliZSBkYXRhIHZvbHVtZSB3YXMgbm90IGF0dGFjaGVkIiA+JjIKICAgIGV4aXQgMQogIGZpCiAgaWYgWyAiJChibGtpZCAtbyB2YWx1ZSAtcyBUWVBFICIkREFUQV9ERVYiIDI+L2Rldi9udWxsIHx8IHRydWUpIiA9ICIiIF07IHRoZW4KICAgIG1rZnMuZXh0NCAtTCBuYWlqYXNjcmliZS1kYXRhICIkREFUQV9ERVYiCiAgZmkKICBncmVwIC1xICdMQUJFTD1uYWlqYXNjcmliZS1kYXRhJyAvZXRjL2ZzdGFiIHx8IFwKICAgIGVjaG8gJ0xBQkVMPW5haWphc2NyaWJlLWRhdGEgL29wdC9uYWlqYXNjcmliZS9kYXRhIGV4dDQgZGVmYXVsdHMsbm9mYWlsIDAgMicgPj4gL2V0Yy9mc3RhYgogIG1vdW50ICIkREFUQV9ESVIiCmZpCm1rZGlyIC1wICIkREFUQV9ESVIvbW9kZWxzIiAiJERBVEFfRElSL291dCIKY2hvd24gLVIgMTAwMDE6MTAwMDEgIiREQVRBX0RJUiIKCiMgLS0tIDUuIENsb25lIGFwcCByZXBvIChwdWJsaWMpIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCm1rZGlyIC1wIC9vcHQvbmFpamFzY3JpYmUKaWYgWyAhIC1kICIkQVBQX0RJUi8uZ2l0IiBdOyB0aGVuCiAgcm0gLXJmICIkQVBQX0RJUiIKICBmb3IgYXR0ZW1wdCBpbiAkKHNlcSAxIDIwKTsgZG8KICAgIGlmIGdpdCBjbG9uZSAtLWJyYW5jaCAiJEJSQU5DSCIgIiRSRVBPX1VSTCIgIiRBUFBfRElSIjsgdGhlbiBicmVhazsgZmkKICAgIHJtIC1yZiAiJEFQUF9ESVIiCiAgICBzbGVlcCA1CiAgZG9uZQpmaQppZiBbICEgLWQgIiRBUFBfRElSLy5naXQiIF07IHRoZW4KICBlY2hvICJFUlJPUjogY291bGQgbm90IGNsb25lICRSRVBPX1VSTCAoJEJSQU5DSCkiID4mMgogIGV4aXQgMQpmaQpnaXQgY29uZmlnIC0tZ2xvYmFsIC0tYWRkIHNhZmUuZGlyZWN0b3J5ICIkQVBQX0RJUiIKCiMgLS0tIDYuIEluc3RhbGwgaGVscGVyIHNjcmlwdHMgLyBzeXN0ZW1kIHVuaXRzIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQppbnN0YWxsIC1tIDc1NSAiJEFQUF9ESVIvc2NyaXB0cy9pbnN0YW5jZS9uYWlqYXNjcmliZS1zeW5jLWVudi5zaCIgL3Vzci9sb2NhbC9iaW4vbmFpamFzY3JpYmUtc3luYy1lbnYKaW5zdGFsbCAtbSA3NTUgIiRBUFBfRElSL3NjcmlwdHMvaW5zdGFuY2UvbmFpamFzY3JpYmUtbWVtLnNoIiAvdXNyL2xvY2FsL2Jpbi9uYWlqYXNjcmliZS1tZW0KaW5zdGFsbCAtbSA2NDQgIiRBUFBfRElSL3NjcmlwdHMvaW5zdGFuY2UvbmFpamFzY3JpYmUtbWVtLnNlcnZpY2UiIC9ldGMvc3lzdGVtZC9zeXN0ZW0vbmFpamFzY3JpYmUtbWVtLnNlcnZpY2UKaW5zdGFsbCAtbSA2NDQgIiRBUFBfRElSL3NjcmlwdHMvaW5zdGFuY2UvbmFpamFzY3JpYmUtbWVtLnRpbWVyIiAvZXRjL3N5c3RlbWQvc3lzdGVtL25haWphc2NyaWJlLW1lbS50aW1lcgpzeXN0ZW1jdGwgZGFlbW9uLXJlbG9hZApzeXN0ZW1jdGwgZW5hYmxlIC0tbm93IG5haWphc2NyaWJlLW1lbS50aW1lcgoKIyAtLS0gNy4gRW52ICsgc2l0ZSBhZGRyZXNzIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCi91c3IvbG9jYWwvYmluL25haWphc2NyaWJlLXN5bmMtZW52IHx8IHRydWUKCklQX0RBU0hFUz0iJChlY2hvICIkUFVCTElDX0lQIiB8IHRyICcuJyAnLScpIgpFQzJfSE9TVD0iZWMyLSRJUF9EQVNIRVMuJFJFR0lPTi5jb21wdXRlLmFtYXpvbmF3cy5jb20iClNTTFBfSE9TVD0iJElQX0RBU0hFUy5zc2xpcC5pbyIKU0lURV9BRERSRVNTPSIkU1NMUF9IT1NUIgpmb3IgYXR0ZW1wdCBpbiAkKHNlcSAxIDMwKTsgZG8KICBpZiBnZXRlbnQgYWhvc3RzdjQgIiRFQzJfSE9TVCIgfCBhd2sgJ3twcmludCAkMX0nIHwgZ3JlcCAtcXggIiRQVUJMSUNfSVAiOyB0aGVuCiAgICBTSVRFX0FERFJFU1M9IiRFQzJfSE9TVCIKICAgIGJyZWFrCiAgZmkKICBzbGVlcCAyCmRvbmUKCmNhdCA+IC9vcHQvbmFpamFzY3JpYmUvZGVwbG95LmVudiA8PEVPRgpTSVRFX0FERFJFU1M9JFNJVEVfQUREUkVTUwpOQUlKQVNDUklCRV9EQVRBX0RJUj0kREFUQV9ESVIKTkFJSkFTQ1JJQkVfRU5WX0ZJTEU9L29wdC9uYWlqYXNjcmliZS9hcHAuZW52CkVPRgpjaG1vZCA2MDAgL29wdC9uYWlqYXNjcmliZS9kZXBsb3kuZW52CgojIC0tLSA4LiBGaXJzdCBzdGFydCAoYnVpbGQgaW1hZ2U7IG1vZGVscyBkb3dubG9hZCBvbiBjb250YWluZXIgc3RhcnQpIC0tLS0tLQpjZCAiJEFQUF9ESVIiCmRvY2tlciBjb21wb3NlIC0tZW52LWZpbGUgL29wdC9uYWlqYXNjcmliZS9kZXBsb3kuZW52IHVwIC1kIC0tYnVpbGQKCmZvciBhdHRlbXB0IGluICQoc2VxIDEgNjApOyBkbwogIGlmIGN1cmwgLWZzUyAtLW1heC10aW1lIDUgaHR0cDovL2xvY2FsaG9zdDo1MDAwLyA+L2Rldi9udWxsIDI+JjE7IHRoZW4KICAgIGVjaG8gIk5haWphU2NyaWJlIGlzIGhlYWx0aHkgYXQgJFNJVEVfQUREUkVTUyIKICAgIGJyZWFrCiAgZmkKICBzbGVlcCA1CmRvbmUK",
+        "BlockDeviceMappings": [
+          {
+            "DeviceName": "/dev/sda1",
+            "Ebs": {
+              "VolumeSize": 20,
+              "VolumeType": "gp3",
+              "Encrypted": true,
+              "DeleteOnTermination": true
+            }
+          }
+        ],
+        "MetadataOptions": {
+          "HttpEndpoint": "enabled",
+          "HttpTokens": "required",
+          "HttpPutResponseHopLimit": 1,
+          "InstanceMetadataTags": "disabled"
+        },
+        "Monitoring": false,
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "naijascribe"
+          },
+          {
+            "Key": "ManagedBy",
+            "Value": "CloudFormation"
+          },
+          {
+            "Key": "Environment",
+            "Value": "prod"
+          },
+          {
+            "Key": "Name",
+            "Value": "naijascribe-prod-instance"
+          }
+        ],
+        "NetworkInterfaces": [
+          {
+            "DeviceIndex": 0,
+            "SubnetId": "subnet-027d37a852747c6a6",
+            "AssociatePublicIpAddress": false,
+            "GroupSet": [
+              "sg-0d44e5f78e8d87577"
+            ]
+          }
+        ]
+      }
+    },
+    "EipAssociation": {
+      "Type": "AWS::EC2::EIPAssociation",
+      "Properties": {
+        "AllocationId": "eipalloc-01b8dbce08e65e8d0",
+        "InstanceId": {
+          "Ref": "AppInstance"
+        }
+      }
+    },
+    "VolumeAttachment": {
+      "Type": "AWS::EC2::VolumeAttachment",
+      "Properties": {
+        "Device": "/dev/sdf",
+        "InstanceId": {
+          "Ref": "AppInstance"
+        },
+        "VolumeId": "vol-029d404a9aa544535"
+      }
+    },
+    "GithubDeployRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "RoleName": "naijascribe-prod-github-deploy-role",
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Federated": "arn:aws:iam::390866253808:oidc-provider/token.actions.githubusercontent.com"
+              },
+              "Action": "sts:AssumeRoleWithWebIdentity",
+              "Condition": {
+                "StringLike": {
+                  "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+                  "token.actions.githubusercontent.com:sub": [
+                    "repo:normid291/NaijaScribe:ref:refs/heads/main",
+                    "repo:normid291@137697359/NaijaScribe@1501911133:ref:refs/heads/main"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "naijascribe-prod-github-deploy-policy",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "SendDeployCommandToNaijaScribeInstance",
+                  "Effect": "Allow",
+                  "Action": [
+                    "ssm:SendCommand"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:aws:ec2:eu-west-2:390866253808:instance/${AppInstance}"
+                    },
+                    "arn:aws:ssm:eu-west-2::document/AWS-RunShellScript"
+                  ]
+                },
+                {
+                  "Sid": "ReadDeployCommandStatus",
+                  "Effect": "Allow",
+                  "Action": [
+                    "ssm:GetCommandInvocation",
+                    "ssm:ListCommandInvocations",
+                    "ssm:ListCommands",
+                    "ssm:DescribeInstanceInformation"
+                  ],
+                  "Resource": "*"
+                }
+              ]
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "naijascribe"
+          },
+          {
+            "Key": "ManagedBy",
+            "Value": "CloudFormation"
+          },
+          {
+            "Key": "Environment",
+            "Value": "prod"
+          },
+          {
+            "Key": "Name",
+            "Value": "naijascribe-prod-github-deploy-role"
+          }
+        ]
+      }
+    },
+    "MemoryHighAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": "naijascribe-prod-memory-high",
+        "AlarmDescription": "NaijaScribe host memory usage above 85% for 2 of 3 minutes",
+        "Namespace": "NaijaScribe/Prod",
+        "MetricName": "MemoryUsedPercent",
+        "Dimensions": [
+          {
+            "Name": "InstanceId",
+            "Value": {
+              "Ref": "AppInstance"
+            }
+          }
+        ],
+        "Statistic": "Average",
+        "Period": 60,
+        "EvaluationPeriods": 3,
+        "DatapointsToAlarm": 2,
+        "Threshold": 85,
+        "ComparisonOperator": "GreaterThanThreshold",
+        "TreatMissingData": "notBreaching",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "naijascribe-prod-memory-high"
+          },
+          {
+            "Key": "Project",
+            "Value": "naijascribe"
+          },
+          {
+            "Key": "ManagedBy",
+            "Value": "CloudFormation"
+          },
+          {
+            "Key": "Environment",
+            "Value": "prod"
+          }
+        ]
+      }
+    },
+    "DiskHighAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": "naijascribe-prod-disk-high",
+        "AlarmDescription": "NaijaScribe data volume usage above 85% for 2 of 3 minutes",
+        "Namespace": "NaijaScribe/Prod",
+        "MetricName": "DataDiskUsedPercent",
+        "Dimensions": [
+          {
+            "Name": "InstanceId",
+            "Value": {
+              "Ref": "AppInstance"
+            }
+          }
+        ],
+        "Statistic": "Average",
+        "Period": 60,
+        "EvaluationPeriods": 3,
+        "DatapointsToAlarm": 2,
+        "Threshold": 85,
+        "ComparisonOperator": "GreaterThanThreshold",
+        "TreatMissingData": "notBreaching",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "naijascribe-prod-disk-high"
+          },
+          {
+            "Key": "Project",
+            "Value": "naijascribe"
+          },
+          {
+            "Key": "ManagedBy",
+            "Value": "CloudFormation"
+          },
+          {
+            "Key": "Environment",
+            "Value": "prod"
+          }
+        ]
+      }
+    },
+    "StatusCheckAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": "naijascribe-prod-status-check-failed",
+        "AlarmDescription": "NaijaScribe EC2 instance failed an AWS status check",
+        "Namespace": "AWS/EC2",
+        "MetricName": "StatusCheckFailed",
+        "Dimensions": [
+          {
+            "Name": "InstanceId",
+            "Value": {
+              "Ref": "AppInstance"
+            }
+          }
+        ],
+        "Statistic": "Maximum",
+        "Period": 60,
+        "EvaluationPeriods": 2,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "naijascribe-prod-status-check-failed"
+          },
+          {
+            "Key": "Project",
+            "Value": "naijascribe"
+          },
+          {
+            "Key": "ManagedBy",
+            "Value": "CloudFormation"
+          },
+          {
+            "Key": "Environment",
+            "Value": "prod"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "InstanceId": {
+      "Value": {
+        "Ref": "AppInstance"
+      }
+    },
+    "GithubDeployRoleArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "GithubDeployRole",
+          "Arn"
+        ]
+      }
+    },
+    "PublicIp": {
+      "Value": "18.132.187.148"
+    },
+    "Ec2Hostname": {
+      "Value": "ec2-18-132-187-148.eu-west-2.compute.amazonaws.com"
+    },
+    "SslipHostname": {
+      "Value": "18-132-187-148.sslip.io"
+    }
+  }
+}

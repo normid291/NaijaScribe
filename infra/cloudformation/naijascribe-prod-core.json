@@ -1,0 +1,257 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "NaijaScribe prod core: network, logging, EC2 IAM, EBS, Elastic IP",
+  "Resources": {
+    "WebSG": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Properties": {
+        "GroupName": "naijascribe-prod-web-sg",
+        "GroupDescription": "NaijaScribe public demo: HTTP/HTTPS ingress only, no SSH",
+        "VpcId": "vpc-0893a06768af39771",
+        "SecurityGroupIngress": [
+          {
+            "Description": "HTTP (ACME + redirect to HTTPS)",
+            "IpProtocol": "tcp",
+            "FromPort": 80,
+            "ToPort": 80,
+            "CidrIp": "0.0.0.0/0"
+          },
+          {
+            "Description": "HTTPS",
+            "IpProtocol": "tcp",
+            "FromPort": 443,
+            "ToPort": 443,
+            "CidrIp": "0.0.0.0/0"
+          }
+        ],
+        "SecurityGroupEgress": [
+          {
+            "Description": "Allow outbound for apt, model download, ACME, LLM API and SSM",
+            "IpProtocol": "-1",
+            "CidrIp": "0.0.0.0/0"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "naijascribe"
+          },
+          {
+            "Key": "ManagedBy",
+            "Value": "CloudFormation"
+          },
+          {
+            "Key": "Environment",
+            "Value": "prod"
+          },
+          {
+            "Key": "Name",
+            "Value": "naijascribe-prod-web-sg"
+          }
+        ]
+      }
+    },
+    "AppLogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/naijascribe/prod",
+        "RetentionInDays": 14,
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "naijascribe-prod-logs"
+          },
+          {
+            "Key": "Project",
+            "Value": "naijascribe"
+          },
+          {
+            "Key": "ManagedBy",
+            "Value": "CloudFormation"
+          },
+          {
+            "Key": "Environment",
+            "Value": "prod"
+          }
+        ]
+      }
+    },
+    "Ec2Role": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "RoleName": "naijascribe-prod-ec2-role",
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "ec2.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "ManagedPolicyArns": [
+          "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+        ],
+        "Policies": [
+          {
+            "PolicyName": "naijascribe-prod-ec2-inline",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "ReadAppEnvParameter",
+                  "Effect": "Allow",
+                  "Action": [
+                    "ssm:GetParameter"
+                  ],
+                  "Resource": "arn:aws:ssm:eu-west-2:390866253808:parameter/naijascribe/prod/app-env"
+                },
+                {
+                  "Sid": "DecryptAppEnvParameter",
+                  "Effect": "Allow",
+                  "Action": [
+                    "kms:Decrypt"
+                  ],
+                  "Resource": "arn:aws:kms:eu-west-2:390866253808:key/653ca41b-5bb0-42e1-8808-25752c90d8e1"
+                },
+                {
+                  "Sid": "WriteContainerLogs",
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:DescribeLogStreams",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": "arn:aws:logs:eu-west-2:390866253808:log-group:/naijascribe/prod:*"
+                },
+                {
+                  "Sid": "PublishNaijaScribeMetrics",
+                  "Effect": "Allow",
+                  "Action": [
+                    "cloudwatch:PutMetricData"
+                  ],
+                  "Resource": "*",
+                  "Condition": {
+                    "StringEquals": {
+                      "cloudwatch:namespace": "NaijaScribe/Prod"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "naijascribe"
+          },
+          {
+            "Key": "ManagedBy",
+            "Value": "CloudFormation"
+          },
+          {
+            "Key": "Environment",
+            "Value": "prod"
+          },
+          {
+            "Key": "Name",
+            "Value": "naijascribe-prod-ec2-role"
+          }
+        ]
+      }
+    },
+    "Ec2Profile": {
+      "Type": "AWS::IAM::InstanceProfile",
+      "Properties": {
+        "InstanceProfileName": "naijascribe-prod-ec2-profile",
+        "Roles": [
+          {
+            "Ref": "Ec2Role"
+          }
+        ]
+      }
+    },
+    "DataVolume": {
+      "Type": "AWS::EC2::Volume",
+      "Properties": {
+        "AvailabilityZone": "eu-west-2a",
+        "Size": 15,
+        "VolumeType": "gp3",
+        "Encrypted": true,
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "naijascribe"
+          },
+          {
+            "Key": "ManagedBy",
+            "Value": "CloudFormation"
+          },
+          {
+            "Key": "Environment",
+            "Value": "prod"
+          },
+          {
+            "Key": "Name",
+            "Value": "naijascribe-prod-data"
+          }
+        ]
+      }
+    },
+    "AppEip": {
+      "Type": "AWS::EC2::EIP",
+      "Properties": {
+        "Domain": "vpc",
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "naijascribe"
+          },
+          {
+            "Key": "ManagedBy",
+            "Value": "CloudFormation"
+          },
+          {
+            "Key": "Environment",
+            "Value": "prod"
+          },
+          {
+            "Key": "Name",
+            "Value": "naijascribe-prod-eip"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "PublicIp": {
+      "Value": {
+        "Ref": "AppEip"
+      }
+    },
+    "SecurityGroupId": {
+      "Value": {
+        "Ref": "WebSG"
+      }
+    },
+    "InstanceProfileName": {
+      "Value": {
+        "Ref": "Ec2Profile"
+      }
+    },
+    "VolumeId": {
+      "Value": {
+        "Ref": "DataVolume"
+      }
+    },
+    "LogGroupName": {
+      "Value": {
+        "Ref": "AppLogGroup"
+      }
+    }
+  }
+}
