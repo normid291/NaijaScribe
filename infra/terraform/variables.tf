@@ -33,3 +33,15 @@ variable "branch" {
   type        = string
   default     = "main"
 }
+
+variable "github_owner_id" {
+  description = "Immutable GitHub owner account ID used in GitHub OIDC subject claims."
+  type        = string
+  default     = "137697359"
+}
+
+variable "github_repo_id" {
+  description = "Immutable GitHub repository ID used in GitHub OIDC subject claims."
+  type        = string
+  default     = "1501911133"
+}
