@@ -1,0 +1,104 @@
+name: Deploy NaijaScribe to AWS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: naijascribe-prod-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (GitHub OIDC only)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: naijascribe-deploy-${{ github.run_id }}
+
+      - name: Deploy via SSM Run Command with rollback on unhealthy
+        env:
+          INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+        run: |
+          set -euo pipefail
+
+          run_remote() {
+            local comment="$1"
+            local commands="$2"
+            local cmd_id
+            cmd_id=$(aws ssm send-command \
+              --region "${AWS_REGION}" \
+              --instance-ids "${INSTANCE_ID}" \
+              --document-name "AWS-RunShellScript" \
+              --comment "${comment}" \
+              --parameters commands="$(python3 -c 'import json,sys; print(json.dumps(json.loads(sys.argv[1])))' "$commands")" \
+              --query 'Command.CommandId' --output text)
+            echo "SSM command: ${cmd_id}"
+            aws ssm wait command-executed --region "${AWS_REGION}" --command-id "${cmd_id}" --instance-id "${INSTANCE_ID}" || true
+            local status
+            status=$(aws ssm get-command-invocation --region "${AWS_REGION}" --command-id "${cmd_id}" --instance-id "${INSTANCE_ID}" --query 'Status' --output text)
+            echo "--- stdout ---"
+            aws ssm get-command-invocation --region "${AWS_REGION}" --command-id "${cmd_id}" --instance-id "${INSTANCE_ID}" --query 'StandardOutputContent' --output text
+            echo "--- stderr ---"
+            aws ssm get-command-invocation --region "${AWS_REGION}" --command-id "${cmd_id}" --instance-id "${INSTANCE_ID}" --query 'StandardErrorContent' --output text
+            echo "--- status: ${status} ---"
+            if [ "${status}" != "Success" ]; then
+              return 1
+            fi
+          }
+
+          DEPLOY_CMD=$(cat <<'EOS'
+          set -euo pipefail
+          cd /opt/naijascribe/app
+          PREV=$(git rev-parse HEAD)
+          echo "Previous commit: $PREV"
+          git fetch --prune origin main
+          git checkout -B main origin/main
+          git reset --hard origin/main
+          NEW=$(git rev-parse HEAD)
+          echo "New commit: $NEW"
+          export NAIJASCRIBE_DATA_DIR=/opt/naijascribe/data
+          export NAIJASCRIBE_ENV_FILE=/opt/naijascribe/app.env
+          for attempt in 1 2 3; do
+            if docker compose --env-file /opt/naijascribe/deploy.env up -d --build; then break; fi
+            sleep 10
+          done
+          docker compose --env-file /opt/naijascribe/deploy.env up -d --build
+          for attempt in $(seq 1 60); do
+            if curl -fsS --max-time 5 http://localhost:5000/ >/dev/null 2>&1; then
+              echo "Health check passed on commit $NEW"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Health check failed on commit $NEW; rolling back to $PREV" >&2
+          git reset --hard "$PREV"
+          docker compose --env-file /opt/naijascribe/deploy.env up -d --build
+          for attempt in $(seq 1 60); do
+            if curl -fsS --max-time 5 http://localhost:5000/ >/dev/null 2>&1; then
+              echo "Rollback healthy at $PREV" >&2
+              exit 1
+            fi
+            sleep 5
+          done
+          echo "Rollback also unhealthy" >&2
+          exit 1
+          EOS
+          )
+
+          if ! run_remote "NaijaScribe deploy" "$DEPLOY_CMD"; then
+            echo "Deployment failed (rolled back if possible)" >&2
+            exit 1
+          fi
