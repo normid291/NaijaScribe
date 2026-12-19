@@ -38,22 +38,29 @@ jobs:
           run_remote() {
             local comment="$1"
             local commands="$2"
-            local cmd_id
+            local cmd_id params
+            params=$(python3 -c 'import json,sys; print(json.dumps({"commands":[sys.argv[1]],"executionTimeout":["1500"]}))' "$commands")
             cmd_id=$(aws ssm send-command \
               --region "${AWS_REGION}" \
               --instance-ids "${INSTANCE_ID}" \
               --document-name "AWS-RunShellScript" \
               --comment "${comment}" \
-              --parameters commands="$(python3 -c 'import json,sys; print(json.dumps(json.loads(sys.argv[1])))' "$commands")" \
+              --timeout-seconds 1500 \
+              --parameters "${params}" \
               --query 'Command.CommandId' --output text)
             echo "SSM command: ${cmd_id}"
-            aws ssm wait command-executed --region "${AWS_REGION}" --command-id "${cmd_id}" --instance-id "${INSTANCE_ID}" || true
-            local status
-            status=$(aws ssm get-command-invocation --region "${AWS_REGION}" --command-id "${cmd_id}" --instance-id "${INSTANCE_ID}" --query 'Status' --output text)
+            local status="" attempt
+            for attempt in $(seq 1 300); do
+              status=$(aws ssm get-command-invocation --region "${AWS_REGION}" --command-id "${cmd_id}" --instance-id "${INSTANCE_ID}" --query 'Status' --output text 2>/dev/null || echo Pending)
+              if [ "${status}" != "Pending" ] && [ "${status}" != "InProgress" ] && [ "${status}" != "Delayed" ]; then
+                break
+              fi
+              sleep 3
+            done
             echo "--- stdout ---"
-            aws ssm get-command-invocation --region "${AWS_REGION}" --command-id "${cmd_id}" --instance-id "${INSTANCE_ID}" --query 'StandardOutputContent' --output text
+            aws ssm get-command-invocation --region "${AWS_REGION}" --command-id "${cmd_id}" --instance-id "${INSTANCE_ID}" --query 'StandardOutputContent' --output text || true
             echo "--- stderr ---"
-            aws ssm get-command-invocation --region "${AWS_REGION}" --command-id "${cmd_id}" --instance-id "${INSTANCE_ID}" --query 'StandardErrorContent' --output text
+            aws ssm get-command-invocation --region "${AWS_REGION}" --command-id "${cmd_id}" --instance-id "${INSTANCE_ID}" --query 'StandardErrorContent' --output text || true
             echo "--- status: ${status} ---"
             if [ "${status}" != "Success" ]; then
               return 1
