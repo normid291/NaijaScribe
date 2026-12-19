@@ -31,6 +31,7 @@ jobs:
       - name: Deploy via SSM Run Command with rollback on unhealthy
         env:
           INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
         run: |
           set -euo pipefail
 

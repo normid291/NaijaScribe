@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euxo pipefail
 export DEBIAN_FRONTEND=noninteractive
+export HOME=/root
 
 # Terraform template values (do not use bash brace-dollar syntax in this file).
 PUBLIC_IP="${public_ip}"
@@ -42,12 +43,12 @@ if ! command -v aws >/dev/null 2>&1; then
   rm -rf /tmp/aws /tmp/awscliv2.zip
 fi
 
-if ! systemctl is-active --quiet amazon-ssm-agent; then
+if ! systemctl is-active --quiet amazon-ssm-agent && ! systemctl is-active --quiet snap.amazon-ssm-agent.amazon-ssm-agent.service; then
   curl -fsSL "https://s3.amazonaws.com/ec2-downloads-windows/SSMAgent/latest/debian_amd64/amazon-ssm-agent.deb" \
     -o /tmp/amazon-ssm-agent.deb
   dpkg -i /tmp/amazon-ssm-agent.deb || apt-get install -f -y
-  systemctl enable --now amazon-ssm-agent
 fi
+systemctl enable --now amazon-ssm-agent 2>/dev/null || true
 
 # --- 3. 2 GB swap for the 4 GB t3.medium ------------------------------------
 if ! swapon --show | grep -q '/swapfile'; then
