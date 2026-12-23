@@ -86,6 +86,12 @@
         const mins = Math.round(data.limits.max_seconds / 60 * 10) / 10;
         $('videoLimitNote').textContent = `Max ${data.limits.max_mb} MB · ${mins} min`;
       }
+      if (data.llm_configured === false) {
+        healthOk = false;
+        note.hidden = false;
+        note.textContent = 'Translation is not configured on this server yet. Please try again later.';
+        $('videoGo').disabled = true;
+      }
     } catch (e) {
       healthOk = false;
       note.hidden = false;

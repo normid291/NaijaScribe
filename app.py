@@ -218,6 +218,7 @@ def api_video_health():
         "ok": bool(media["ok"] and fonts_ok),
         "media": media,
         "fonts_ok": fonts_ok,
+        "llm_configured": bool(config.LLM_API_KEY),
         "fonts_dir": str(config.FONTS_DIR),
         "limits": {
             "max_mb": config.MAX_VIDEO_MB,

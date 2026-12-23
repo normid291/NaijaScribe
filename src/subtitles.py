@@ -313,6 +313,10 @@ def translate_segments(segments: list[dict], target_lang: str, batch_size: int =
         raise TranslationError(f"Unsupported subtitle language: {target_lang}")
     if not segments:
         return []
+    if not config.LLM_API_KEY:
+        raise TranslationError(
+            "Translation is not configured on this server yet. Please try again later."
+        )
     out: list[dict] = []
     # Recent (source, translated) pairs give the model context for the next
     # batch so names/terms stay consistent across a long video.
