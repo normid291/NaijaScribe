@@ -21,9 +21,10 @@ SSM Run Command. No NAT gateway, load balancer, or custom domain.
 - GitHub Actions repo variables are set (`AWS_ROLE_ARN`, `AWS_REGION`,
   `EC2_INSTANCE_ID`); no repo secrets are used. The OIDC trust allows the exact
   immutable GitHub subject `repo:normid291@137697359/NaijaScribe@1501911133:ref:refs/heads/main`.
-- SSM SecureString `/naijascribe/prod/app-env` is still **unset**; until the
-  operator creates it, the site runs degraded without LLM features. Set it in the
-  AWS Console (`eu-west-2`) and rerun the deploy workflow to sync it.
+- SSM SecureString `/naijascribe/prod/app-env` is configured (`eu-west-2`,
+  SecureString, Standard tier, version 1) with `LLM_API_KEY`, `LLM_BASE_URL`
+  and `LLM_MODEL` from the operator's local `.env`. The instance syncs it before
+  each deploy; `GET /api/video/health` reports `llm_configured: true` when loaded.
 
 ## What gets created (all tagged `Project=naijascribe`, `ManagedBy=Terraform`, `Environment=prod`)
 
@@ -126,10 +127,11 @@ gh variable set AWS_REGION -R normid291/NaijaScribe --body "eu-west-2"
 gh variable set EC2_INSTANCE_ID -R normid291/NaijaScribe --body "<terraform output instance_id>"
 ```
 
-The operator creates the SecureString parameter `/naijascribe/prod/app-env` in
-the AWS Console (`eu-west-2`) with the `.env` contents, then re-runs the deploy
-workflow (or pushes a harmless commit) so the instance refreshes
-`/opt/naijascribe/app.env`.
+The operator creates or updates the SecureString parameter
+`/naijascribe/prod/app-env` (`eu-west-2`) with the `.env` contents, then re-runs
+the deploy workflow (or pushes a commit) so the instance refreshes
+`/opt/naijascribe/app.env`. Currently set to version 1; to rotate the key,
+update the parameter and re-run the deploy workflow.
 
 ## Updates / rollback
 
