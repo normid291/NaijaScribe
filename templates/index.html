@@ -33,6 +33,7 @@
     </div>
   </header>
 
+  <section id="landing">
   <section class="hero">
     <p class="eyebrow">Built for Yorùbá · Hausa · Igbo · Pidgin · English</p>
     <h1>Voice notes and videos become captioned content</h1>
@@ -41,7 +42,86 @@
       <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
     </div>
     <p class="hero-pill"><span class="pill-dot" aria-hidden="true"></span>Captions in the language your audience speaks</p>
+    <div class="hero-actions">
+      <button class="btn primary hero-cta" id="openStudio" type="button">
+        Try it out
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+    <p class="hero-note">No sign-up · voice notes, audio and uncaptioned videos</p>
   </section>
+
+  <section class="landing-section" aria-labelledby="problemTitle">
+    <div class="landing-head">
+      <h2 class="landing-title" id="problemTitle">Posting in local languages takes too many steps</h2>
+      <p class="landing-sub">The idea is there. The work between recording and posting is what slows creators down.</p>
+    </div>
+    <div class="problem-grid">
+      <article class="problem-card">
+        <span class="problem-tag">Language</span>
+        <h3>Caption tools miss how we actually speak</h3>
+        <p class="problem-text">Yorùbá, Hausa, Igbo and Pidgin get flattened into English spellings, or ignored altogether.</p>
+        <p class="solution-text">Tok234 transcribes local speech offline, then the agent fixes punctuation and translates between five languages.</p>
+      </article>
+      <article class="problem-card">
+        <span class="problem-tag">Platform copy</span>
+        <h3>One clip becomes five posts of writing</h3>
+        <p class="problem-text">Every platform wants its own hook, caption, hashtags and posting order. That is another hour after recording.</p>
+        <p class="solution-text">Get tailored captions and hashtags for TikTok, Instagram, YouTube Shorts, X and WhatsApp Status, plus a 7-day posting plan.</p>
+      </article>
+      <article class="problem-card">
+        <span class="problem-tag">Subtitles</span>
+        <h3>Good videos go out silent</h3>
+        <p class="problem-text">Viewers scroll with the sound off. Timing, translating and styling subtitles by hand is slow, so many clips never get them.</p>
+        <p class="solution-text">Upload an uncaptioned video, review editable local-language lines, and burn them in as an MP4. The SRT is included too.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="landing-section" aria-labelledby="howTitle">
+    <div class="landing-head">
+      <h2 class="landing-title" id="howTitle">From voice note or video to ready-to-post</h2>
+      <p class="landing-sub">Three steps, one workspace, no editing timeline required.</p>
+    </div>
+    <ol class="how-grid">
+      <li class="how-step">
+        <span class="how-num" aria-hidden="true">01</span>
+        <h3>Upload or try a sample</h3>
+        <p>Drop a voice note, a video with no captions, or run a built-in Yorùbá or Pidgin sample.</p>
+      </li>
+      <li class="how-step">
+        <span class="how-num" aria-hidden="true">02</span>
+        <h3>Let the agent work</h3>
+        <p>Tok234 transcribes offline. The agent cleans, translates, writes platform captions and builds a weekly plan.</p>
+      </li>
+      <li class="how-step">
+        <span class="how-num" aria-hidden="true">03</span>
+        <h3>Download and post</h3>
+        <p>Copy captions and hashtags, download transcripts and the plan, or burn a subtitled video with its SRT.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="landing-cta" aria-labelledby="landingCtaTitle">
+    <div>
+      <h2 id="landingCtaTitle">Have a clip sitting on your phone?</h2>
+      <p>Turn it into captions, translations and a posting plan in a few minutes.</p>
+    </div>
+    <button class="btn primary" id="openStudioBottom" type="button">
+      Try it out
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </button>
+  </section>
+  </section><!-- /landing -->
+
+  <section id="workspace" hidden>
+  <div class="workspace-bar">
+    <button class="btn ghost small" id="backHome" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+      Back
+    </button>
+    <span class="workspace-label">Choose what to make</span>
+  </div>
 
   <div class="mode-switch" role="tablist" aria-label="Workspace">
     <button class="mode-tab" id="modeTabKit" type="button" role="tab" aria-selected="true" aria-controls="modeKit" data-mode="kit">
@@ -399,6 +479,7 @@
       </div>
     </section>
   </div><!-- /modeVideo -->
+  </section><!-- /workspace -->
 
 </div>
 <script src="{{ url_for('static', filename='app.js') }}" defer></script>

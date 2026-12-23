@@ -74,6 +74,22 @@ $('themeToggle').addEventListener('click', () => {
 });
 applyTheme(document.documentElement.dataset.theme || 'light');
 
+/* ---------- landing <-> workspace ---------- */
+function showView(view) {
+  const workspace = $('workspace');
+  const landing = $('landing');
+  if (!workspace || !landing) return;
+  const openWorkspace = view === 'workspace';
+  landing.hidden = openWorkspace;
+  workspace.hidden = !openWorkspace;
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+}
+['openStudio', 'openStudioBottom'].forEach(id => {
+  const btn = $(id);
+  if (btn) btn.addEventListener('click', () => showView('workspace'));
+});
+if ($('backHome')) $('backHome').addEventListener('click', () => showView('landing'));
+
 /* ---------- clipboard + download ---------- */
 async function copyToClipboard(text, btn) {
   let ok = false;
