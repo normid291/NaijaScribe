@@ -22,14 +22,11 @@
   <header class="topbar">
     <div class="brand">
       <span class="logo" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M4 13.5V19m0-11.5V4m5 6v10m0-14v2m5 7.5V20m0-15V4m5 5v11m0-14v2" stroke="#f4c542" stroke-width="2" stroke-linecap="round"/></svg>
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 13v5m0-10V4" stroke="#16c076" stroke-width="2.2" stroke-linecap="round"/><path d="M9.3 10v9m0-12V3" stroke="#f4c542" stroke-width="2.2" stroke-linecap="round"/><path d="M14.6 12v6m0-9V4" stroke="#ef4b4b" stroke-width="2.2" stroke-linecap="round"/><path d="M20 14v4m0-7V5" stroke="#3f7bff" stroke-width="2.2" stroke-linecap="round"/></svg>
       </span>
       <span class="wordmark">NaijaScribe</span>
-      <span class="tagpill">Tok234 · on-device ASR</span>
     </div>
     <div class="top-links">
-      <a href="#studio">Studio</a>
-      <a href="https://github.com/normid291/NaijaScribe" target="_blank" rel="noopener">GitHub ↗</a>
       <button class="icon-btn" id="themeToggle" type="button" aria-label="Toggle light mode" title="Toggle light mode">
         <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
       </button>
@@ -38,7 +35,7 @@
 
   <section class="hero">
     <p class="eyebrow">Built for Yorùbá · Hausa · Igbo · Pidgin · English</p>
-    <h1>Voice notes become captioned video</h1>
+    <h1>Voice notes and videos become captioned content</h1>
     <p class="lede">Local language captions, translations and content kits for Nigerian creators.</p>
     <div class="hero-wave" aria-hidden="true">
       <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
@@ -116,9 +113,6 @@
     </div>
 
     <div class="status" id="status" role="status" aria-live="polite"></div>
-    {% if not llm_available %}
-    <p class="llm-note">No LLM key set — cleanup will use the built-in sample text. Tok234 transcription still runs for real.</p>
-    {% endif %}
   </section>
 
   <section id="results" class="results-section" aria-live="polite">
@@ -406,10 +400,6 @@
     </section>
   </div><!-- /modeVideo -->
 
-  <footer>
-    <span><b>NaijaScribe</b> · Kwara AI Summit 2.0 · Create track · Ilorin</span>
-    <span>Speech: <b>Tok234</b> (Tala Labs, CC BY-NC-SA 4.0) · Agent: <b>DeepSeek-V4.1-Flash</b> via river.ai</span>
-  </footer>
 </div>
 <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 <script src="{{ url_for('static', filename='video.js') }}" defer></script>
