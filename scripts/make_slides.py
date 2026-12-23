@@ -143,10 +143,13 @@ def build():
     text(s, 0.82, 4.55, 10.8, 0.5,
          "“Whisper can't hear us. This can — offline, built for budget phones.”",
          size=19, color=LIME, bold=True)
-    text(s, 0.82, 5.55, 10.8, 0.4,
+    text(s, 0.82, 5.38, 10.8, 0.35,
          "Faiz-Ahmad  ·  github.com/normid291/NaijaScribe",
          size=14, color=RGBColor(0xC8, 0xD9, 0xCE))
-    text(s, 0.82, 6.65, 10.8, 0.35,
+    text(s, 0.82, 5.88, 10.8, 0.45,
+         "LIVE DEMO  ·  https://18-132-187-148.sslip.io",
+         size=17, color=GOLD, bold=True)
+    text(s, 0.82, 6.72, 10.8, 0.35,
          "Yorùbá  ·  Hausa  ·  Igbo  ·  Nigerian Pidgin",
          size=13, color=LIME, bold=True)
     notes(s, "Hook: Most speech AI doesn't understand Nigeria. NaijaScribe turns a voice note "
@@ -212,9 +215,15 @@ def build():
         text(s, 1.45, y + 0.42, 4.9, 0.3, sub, size=10.5, color=MUTED)
         y += 1.02
 
-    text(s, 0.62, 6.42, 6.1, 0.4,
+    text(s, 0.62, 6.15, 6.1, 0.3,
+         "+ Subtitled video: edit lines, burn local-language captions (FFmpeg · libass)",
+         size=10.5, color=FOREST, bold=True)
+    text(s, 0.62, 6.48, 6.1, 0.3,
+         "Live on AWS · HTTPS · Docker · persistent EBS · SSM + GitHub OIDC deploys",
+         size=10.5, color=CLAY, bold=True)
+    text(s, 0.62, 6.85, 6.1, 0.25,
          "Not a wrapper of an American model that mangles our languages.",
-         size=12.5, color=CLAY, bold=True)
+         size=10, color=MUTED, bold=False)
 
     # screenshot of the real UI (results crop)
     shot = ASSETS / "ui_results.jpg"
@@ -290,8 +299,8 @@ def build():
     box(s, 4.72, 5.55, 3.9, 1.25, fill=PAPER, line=LINE, radius=0.08)
     text(s, 4.94, 5.68, 3.5, 0.3, "Runs on the hackathon laptop", size=10.5, color=MUTED, bold=True)
     text(s, 4.94, 5.97, 3.55, 0.8,
-         "25.8 s concatenated 3-language clip in 6.6 s.\n~2 s warm request (cached model).\n141 MB Mini — offline, no cloud ASR.",
-         size=10.0, color=INK, spacing=1.08)
+         "Local: 25.8 s 3-language clip in 6.6 s; ~2 s warm.\nLive AWS HTTPS demo healthy; ~18% RAM idle.\n141 MB Mini — offline, no cloud ASR.",
+         size=9.6, color=INK, spacing=1.06)
 
     box(s, 8.82, 5.55, 3.9, 1.25, fill=PAPER, line=LINE, radius=0.08)
     text(s, 9.04, 5.68, 3.5, 0.3, "Scope today", size=10.5, color=MUTED, bold=True)
@@ -313,16 +322,16 @@ def build():
          size=33, color=WHITE, bold=True, font=SERIF, spacing=0.95)
 
     items = [
-        "Agent wrote the wrapper, prompt, UI and tests; I checked every claim against real runs.",
-        "Caught: wrong river.ai model ID (404), missing huggingface-cli, ASR mis-tagging Hausa as 'en'.",
-        "Fixed: auto-detect moved to the LLM; recognizer cache cut repeat requests 10 s → 2 s.",
-        "Full build log, benchmarks and prompt iterations are in the repo /docs.",
+        "Agent wrote the wrapper, prompt, UI, tests, Docker/AWS deploy; I verified every claim with real runs.",
+        "Caught: wrong river.ai model ID (404), missing huggingface-cli, SSM snap-agent boot exit, OIDC subject format.",
+        "Shipped: live HTTPS demo, OIDC auto-deploy with health check + rollback, persistent EBS, CloudWatch alarms.",
+        "Full build log, benchmarks, benchmark caveats and deployment runbook are in the repo /docs.",
     ]
     y = 2.25
     for it in items:
         box(s, 0.65, y + 0.07, 0.12, 0.12, fill=GOLD, radius=0.5)
-        text(s, 0.95, y, 6.4, 0.62, it, size=12.5, color=RGBColor(0xE9, 0xF2, 0xE4), spacing=1.08)
-        y += 0.72
+        text(s, 0.95, y, 6.4, 0.72, it, size=11.5, color=RGBColor(0xE9, 0xF2, 0xE4), spacing=1.08)
+        y += 0.78
 
     box(s, 7.45, 1.25, 5.25, 5.2, fill=DEEP, line=RGBColor(0x1C, 0x5A, 0x43), radius=0.06)
     text(s, 7.8, 1.55, 4.6, 0.3, "WHAT'S NEXT", size=10.5, color=LIME, bold=True)
@@ -337,9 +346,12 @@ def build():
     text(s, 7.8, 4.9, 4.55, 1.0,
          "Support to run a 2-week pilot with 10 local creators and measure reach + caption time saved.",
          size=14, color=WHITE, bold=True, spacing=1.1)
-    text(s, 0.65, 6.65, 11.9, 0.35,
+    text(s, 0.65, 6.35, 11.9, 0.32,
+         "TRY IT  ·  https://18-132-187-148.sslip.io",
+         size=12, color=GOLD, bold=True)
+    text(s, 0.65, 6.72, 11.9, 0.35,
          "github.com/normid291/NaijaScribe  ·  Tok234 by Tala Labs (CC BY-NC-SA 4.0)  ·  DeepSeek-V4.1-Flash via river.ai",
-         size=9.5, color=RGBColor(0xB8, 0xD3, 0xC2))
+         size=9.2, color=RGBColor(0xB8, 0xD3, 0xC2))
     notes(s, "Judges weight 'Building with AI agents' at 25% — point them to docs/BUILD_LOG.md. "
              "Close with the ask: a pilot with 10 Ilorin creators.")
 
