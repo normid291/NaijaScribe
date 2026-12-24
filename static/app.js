@@ -82,6 +82,9 @@ function showView(view) {
   const openWorkspace = view === 'workspace';
   landing.hidden = openWorkspace;
   workspace.hidden = !openWorkspace;
+  if (!openWorkspace) {
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  }
   window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
 }
 ['openStudio', 'openStudioBottom'].forEach(id => {

@@ -61,7 +61,22 @@
   document.querySelectorAll('.top-links a[href="#studio"]').forEach(a => {
     a.addEventListener('click', () => setMode('kit'));
   });
-  if (location.hash === '#video') setMode('video');
+  if (location.hash === '#video') {
+    setMode('video');
+    if (window.showView) window.showView('workspace');
+  }
+
+  /* ---------- workflow steps ---------- */
+  const TOOL_STEP_ORDER = ['upload', 'review', 'render'];
+  function updateToolSteps(active) {
+    const activeIdx = TOOL_STEP_ORDER.indexOf(active);
+    document.querySelectorAll('#videoSteps li').forEach(li => {
+      const idx = TOOL_STEP_ORDER.indexOf(li.dataset.step);
+      li.classList.toggle('is-done', activeIdx > idx);
+      li.classList.toggle('is-active', activeIdx === idx);
+    });
+  }
+  updateToolSteps('upload');
 
   /* ---------- preflight health ---------- */
   let healthOk = true;
@@ -142,10 +157,23 @@
       el.classList.toggle('active', idx === stepIndex && status !== 'review' && status !== 'done');
       el.classList.toggle('done', stepIndex >= 0 && idx < stepIndex || status === 'review' || status === 'done');
     });
-    $('videoProgressFill').style.width = `${Math.max(4, Math.min(100, job.progress || 0))}%`;
+    const pct = Math.max(0, Math.min(100, Math.round(Number(job.progress) || 0)));
+    const ring = $('videoProgressRing');
+    if (ring) {
+      const circumference = 2 * Math.PI * 50;
+      ring.style.strokeDasharray = String(circumference);
+      ring.style.strokeDashoffset = String(circumference * (1 - pct / 100));
+    }
+    if ($('videoProgressPct')) $('videoProgressPct').textContent = `${pct}%`;
+    const bar = $('videoProgressBar');
+    if (bar) {
+      bar.setAttribute('aria-valuenow', String(pct));
+      bar.setAttribute('aria-valuetext', `${pct}%`);
+    }
     $('videoProgressMsg').textContent = job.message || '';
     $('videoProgressLang').textContent = LANG_LABELS[job.target_lang] || job.target_lang;
     $('videoProgressTitle').textContent = status === 'rendering' ? 'Burning subtitles into your video' : 'Working through your video';
+    updateToolSteps(status === 'rendering' ? 'render' : 'review');
   }
   function showOnly(which) {
     $('videoEmptyState').hidden = which !== 'empty';
@@ -153,6 +181,10 @@
     $('videoProgressCard').hidden = which !== 'progress';
     $('videoReview').hidden = which !== 'review';
     $('videoDone').hidden = which !== 'done';
+    if (which === 'empty' || which === 'error') updateToolSteps('upload');
+    else if (which === 'progress') updateToolSteps('review');
+    else if (which === 'review') updateToolSteps('review');
+    else if (which === 'done') updateToolSteps('render');
   }
   function showError(msg) {
     stopPoll();

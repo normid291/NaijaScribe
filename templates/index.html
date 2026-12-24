@@ -58,18 +58,21 @@
     </div>
     <div class="problem-grid">
       <article class="problem-card">
+        <span class="problem-num" aria-hidden="true">01</span>
         <span class="problem-tag">Language</span>
         <h3>Caption tools miss how we actually speak</h3>
         <p class="problem-text">Yorùbá, Hausa, Igbo and Pidgin get flattened into English spellings, or ignored altogether.</p>
         <p class="solution-text">Tok234 transcribes local speech offline, then the agent fixes punctuation and translates between five languages.</p>
       </article>
       <article class="problem-card">
+        <span class="problem-num" aria-hidden="true">02</span>
         <span class="problem-tag">Platform copy</span>
         <h3>One clip becomes five posts of writing</h3>
         <p class="problem-text">Every platform wants its own hook, caption, hashtags and posting order. That is another hour after recording.</p>
         <p class="solution-text">Get tailored captions and hashtags for TikTok, Instagram, YouTube Shorts, X and WhatsApp Status, plus a 7-day posting plan.</p>
       </article>
       <article class="problem-card">
+        <span class="problem-num" aria-hidden="true">03</span>
         <span class="problem-tag">Subtitles</span>
         <h3>Good videos go out silent</h3>
         <p class="problem-text">Viewers scroll with the sound off. Timing, translating and styling subtitles by hand is slow, so many clips never get them.</p>
@@ -120,24 +123,42 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
       Back
     </button>
-    <span class="workspace-label">Choose what to make</span>
+    <span class="workspace-label">NaijaScribe studio</span>
   </div>
 
   <div class="mode-switch" role="tablist" aria-label="Workspace">
     <button class="mode-tab" id="modeTabKit" type="button" role="tab" aria-selected="true" aria-controls="modeKit" data-mode="kit">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
-      Content kit
+      <span class="mode-tab-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+      </span>
+      <span class="mode-tab-copy">
+        <span class="mode-tab-title">Content kit</span>
+        <span class="mode-tab-sub">Transcript, captions, 7-day plan</span>
+      </span>
     </button>
     <button class="mode-tab" id="modeTabVideo" type="button" role="tab" aria-selected="false" aria-controls="modeVideo" data-mode="video" tabindex="-1">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h10M10 9l4 2.5-4 2.5z"/></svg>
-      Subtitled video
+      <span class="mode-tab-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h10M10 9l4 2.5-4 2.5z"/></svg>
+      </span>
+      <span class="mode-tab-copy">
+        <span class="mode-tab-title">Subtitled video</span>
+        <span class="mode-tab-sub">Translate and burn local-language subtitles</span>
+      </span>
     </button>
   </div>
 
   <div id="modeKit" role="tabpanel" aria-labelledby="modeTabKit">
   <section id="studio" class="studio-card" aria-labelledby="studioTitle">
-    <h2 id="studioTitle" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Add media</h2>
+    <div class="studio-head">
+      <div>
+        <p class="studio-kicker">Content kit</p>
+        <h2 id="studioTitle" class="studio-title">Turn a clip into captions and a posting plan</h2>
+      </div>
+      <span class="studio-chip">Voice note · audio · video</span>
+    </div>
 
+    <div class="kit-layout">
+    <div class="kit-upload">
     <label class="drop" id="drop" for="audio">
       <span class="drop-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-2"/></svg>
@@ -151,7 +172,32 @@
       <audio id="audioEl" controls preload="metadata"></audio>
       <span class="filetag" id="filetag"></span>
     </div>
+    </div><!-- /kit-upload -->
 
+    <aside class="kit-deliverables" aria-label="What you get">
+      <p class="deliverables-title">What you get</p>
+      <ul class="deliverables-list">
+        <li>
+          <span class="deliv-mark g" aria-hidden="true">T</span>
+          <span><b>Clean transcript</b><small>Raw and punctuated versions</small></span>
+        </li>
+        <li>
+          <span class="deliv-mark y" aria-hidden="true">文</span>
+          <span><b>Translations</b><small>Five languages, including Pidgin</small></span>
+        </li>
+        <li>
+          <span class="deliv-mark r" aria-hidden="true">#</span>
+          <span><b>Platform captions</b><small>Copy and hashtags for five apps</small></span>
+        </li>
+        <li>
+          <span class="deliv-mark b" aria-hidden="true">7</span>
+          <span><b>7-day posting plan</b><small>One ready idea per day</small></span>
+        </li>
+      </ul>
+    </aside>
+    </div><!-- /kit-layout -->
+
+    <div class="studio-settings">
     <div class="controls">
       <div>
         <label class="label" for="lang">Audio language</label>
@@ -184,15 +230,17 @@
       </div>
     </div>
     <p class="note">Nupe is available for LLM translation only — Tok234 has no Nupe speech-recognition model yet.</p>
+    </div>
 
+    <div class="studio-actionbar">
     <div class="actions">
       <button class="btn primary" id="go" type="button">Transcribe &amp; write captions</button>
       <span class="sample-label">No file? Try a sample:</span>
       <button class="btn ghost small sample" data-which="yo" type="button">Yorùbá sample</button>
       <button class="btn ghost small sample" data-which="pcm" type="button">Pidgin sample</button>
     </div>
-
     <div class="status" id="status" role="status" aria-live="polite"></div>
+    </div>
   </section>
 
   <section id="results" class="results-section" aria-live="polite">
@@ -349,9 +397,24 @@
 
   <div id="modeVideo" role="tabpanel" aria-labelledby="modeTabVideo" hidden>
     <section class="studio-card video-studio" aria-labelledby="videoStudioTitle">
-      <h2 id="videoStudioTitle" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Upload a video for local-language subtitles</h2>
+      <div class="studio-head">
+        <div>
+          <p class="studio-kicker">Subtitled video</p>
+          <h2 id="videoStudioTitle" class="studio-title">Put your words on the video</h2>
+        </div>
+        <span class="studio-chip">MP4 · MOV · MKV · WebM</span>
+      </div>
+
+      <ol class="tool-steps" id="videoSteps" aria-label="Video workflow">
+        <li data-step="upload"><span class="step-index">1</span><span>Upload video</span></li>
+        <li data-step="review"><span class="step-index">2</span><span>Review subtitles</span></li>
+        <li data-step="render"><span class="step-index">3</span><span>Burn &amp; download</span></li>
+      </ol>
+
       <div id="videoHealthNote" class="llm-note" hidden></div>
 
+      <div class="video-layout">
+      <div class="video-upload-col">
       <label class="drop" id="videoDrop" for="videoFile">
         <span class="drop-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l4 2.5-4 2.5z"/></svg>
@@ -365,7 +428,10 @@
         <video id="videoInputPreview" controls playsinline preload="metadata"></video>
         <span class="filetag" id="videoFileTag"></span>
       </div>
+      </div><!-- /video-upload-col -->
 
+      <aside class="video-side">
+        <p class="deliverables-title">Subtitle setup</p>
       <div class="controls">
         <div>
           <label class="label" for="videoTarget">Subtitle language</label>
@@ -393,12 +459,16 @@
         </div>
       </div>
       <p class="note">Uses Tok234 Large for segment timestamps and bundles Noto Sans so Yorùbá, Igbo and Hausa glyphs render correctly. French or other languages outside Tok234's coverage are not supported by the current ASR.</p>
+      </aside>
+      </div><!-- /video-layout -->
 
+      <div class="studio-actionbar">
       <div class="actions">
         <button class="btn primary" id="videoGo" type="button" disabled>Transcribe &amp; translate video</button>
         <span class="sample-label" id="videoLimitNote">Max {{ max_video_mb }} MB · {{ max_video_seconds // 60 }} min</span>
       </div>
       <div class="status" id="videoStatus" role="status" aria-live="polite"></div>
+      </div>
     </section>
 
     <section id="videoResults" class="results-section" aria-live="polite">
@@ -420,9 +490,22 @@
 
       <div id="videoProgressCard" class="state-card loading-card" hidden>
         <h3 id="videoProgressTitle">Working through your video</h3>
-        <p class="panel-sub" id="videoProgressMsg" style="text-align:left;max-width:none;margin-bottom:12px"></p>
-        <div class="progress-track" aria-hidden="true"><span class="progress-fill" id="videoProgressFill"></span></div>
-        <div class="load-steps" aria-label="Video processing progress">
+        <p class="panel-sub video-progress-msg" id="videoProgressMsg"></p>
+        <div class="progress-ring-wrap" id="videoProgressBar" role="progressbar" aria-label="Video processing progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <svg class="progress-ring" viewBox="0 0 120 120" aria-hidden="true">
+            <defs>
+              <linearGradient id="progressGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#25c07f"/>
+                <stop offset="50%" stop-color="#f4c542"/>
+                <stop offset="100%" stop-color="#3f7bff"/>
+              </linearGradient>
+            </defs>
+            <circle class="progress-ring-track" cx="60" cy="60" r="50"/>
+            <circle class="progress-ring-fill" id="videoProgressRing" cx="60" cy="60" r="50"/>
+          </svg>
+          <span class="progress-ring-pct" id="videoProgressPct" aria-hidden="true">0%</span>
+        </div>
+        <div class="load-steps" aria-label="Video processing steps">
           <div class="load-step" data-vstep="extracting"><span class="dot"></span>Extracting audio</div>
           <div class="load-step" data-vstep="transcribing"><span class="dot"></span>Transcribing with timestamps</div>
           <div class="load-step" data-vstep="translating"><span class="dot"></span>Translating into <span id="videoProgressLang"></span></div>
@@ -482,6 +565,7 @@
   </section><!-- /workspace -->
 
 </div>
+<div class="naija-band" aria-hidden="true"></div>
 <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 <script src="{{ url_for('static', filename='video.js') }}" defer></script>
 </body>
