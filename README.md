@@ -16,7 +16,9 @@ is built on **Tok234**, a Nigerian speech model (Tala Labs, Dec 2026) that handl
 Pidgin, Hausa, Yoruba, Igbo and Nigerian English, code-switching and noisy phone calls,
 and runs **offline on a budget phone**. An LLM layer then repairs and formats the output.
 
-![NaijaScribe web UI](docs/assets/ui_full.jpg)
+![NaijaScribe landing page](docs/assets/ui_top.jpg)
+![NaijaScribe content kit](docs/assets/ui_full.jpg)
+![NaijaScribe subtitled video workspace](docs/assets/ui_video.jpg)
 
 ---
 
