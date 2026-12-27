@@ -7,24 +7,26 @@ Caddy automatic HTTPS, persistent EBS for models/outputs, SSM Session Manager
 (no SSH port), CloudWatch logs/metrics, and GitHub Actions OIDC deploys via
 SSM Run Command. No NAT gateway, load balancer, or custom domain.
 
-## Current live deployment
+## Deployment status: shut down (27 Dec 2026)
 
-- Public URL (HTTPS, tested from outside AWS): **https://18-132-187-148.sslip.io**
-- EC2 instance: `i-0f8883284733225a5` (`t3.medium`, `eu-west-2`, EIP `18.132.187.148`)
-- CloudFormation stacks: `naijascribe-prod-core` (CREATE_COMPLETE) and
-  `naijascribe-prod-runtime` (UPDATE_COMPLETE). Terraform files remain the primary
-  IaC; because the Terraform AWS provider download was blocked on this network,
-  the live stack was created from the equivalent templates in
-  `infra/cloudformation/` (`ManagedBy=CloudFormation` on live resources).
-- The EC2 public DNS hostname did not resolve to the EIP, so the Caddy site
-  address selected automatically is `18-132-187-148.sslip.io`.
-- GitHub Actions repo variables are set (`AWS_ROLE_ARN`, `AWS_REGION`,
-  `EC2_INSTANCE_ID`); no repo secrets are used. The OIDC trust allows the exact
-  immutable GitHub subject `repo:normid291@137697359/NaijaScribe@1501911133:ref:refs/heads/main`.
-- SSM SecureString `/naijascribe/prod/app-env` is configured (`eu-west-2`,
-  SecureString, Standard tier, version 1) with `LLM_API_KEY`, `LLM_BASE_URL`
-  and `LLM_MODEL` from the operator's local `.env`. The instance syncs it before
-  each deploy; `GET /api/video/health` reports `llm_configured: true` when loaded.
+The public demo has been torn down and the GitHub deploy workflow disabled
+(`disabled_manually`). **Nothing is running on AWS and billing has stopped.**
+
+- All three CloudFormation stacks (`naijascribe-prod-runtime`,
+  `naijascribe-prod-core`, `naijascribe-prod-app`) are `DELETE_COMPLETE`.
+- EC2 instance `i-0f8883284733225a5` was terminated; both EBS volumes, the
+  Elastic IP `18.132.187.148`, the security group, IAM roles, `/naijascribe/prod`
+  log group and CloudWatch alarms were deleted.
+- SSM SecureString `/naijascribe/prod/app-env` was deleted.
+- The shared GitHub OIDC provider was left in place (account-level, may be used
+  by other projects); repo variables `AWS_ROLE_ARN`, `AWS_REGION`,
+  `EC2_INSTANCE_ID` may still exist until removed.
+- The hosted URL `https://18-132-187-148.sslip.io` is no longer live.
+
+The sections below are the original runbook kept for anyone who wants to
+redeploy. Terraform files remain the primary IaC; the live stack had been
+created from the equivalent templates in `infra/cloudformation/` because the
+Terraform AWS provider download was blocked on the deployment network.
 
 ## What gets created (all tagged `Project=naijascribe`, `ManagedBy=Terraform`, `Environment=prod`)
 
@@ -167,10 +169,13 @@ docker compose --env-file /opt/naijascribe/deploy.env logs -f app caddy
 
 ## Teardown
 
+> Completed on 27 Dec 2026: all stacks, resources and the SSM parameter below
+> were deleted and verified. The instructions are kept for future deployments.
+
 Download any outputs you want from `/opt/naijascribe/data/out` first — the EBS
 volume is deleted on destroy.
 
-For the current live CloudFormation stack (no Terraform state exists):
+For a CloudFormation deployment (no Terraform state exists):
 
 ```bash
 aws cloudformation delete-stack --stack-name naijascribe-prod-runtime --region eu-west-2

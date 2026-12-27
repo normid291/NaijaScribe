@@ -5,6 +5,10 @@
 Built for the **Kwara AI Summit 2.0 AI Hackathon** (18–19 Dec 2026, Ilorin Innovation Hub).
 Track: **Create: AI for the Creative Economy**.
 
+> **Deployment status (27 Dec 2026):** The hosted AWS demo has been shut down and its
+> cloud resources cleaned up. The source code, infrastructure templates and docs
+> remain here so anyone can run NaijaScribe locally or redeploy it.
+
 > Drop in a short video or voice note → get accurate local-language captions and
 > subtitles, an English or target-language translation (Yorùbá/Hausa/Igbo/Pidgin;
 > experimental text-only Nupe), platform-specific captions + hashtags (TikTok,
